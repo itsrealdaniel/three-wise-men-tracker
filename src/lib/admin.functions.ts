@@ -4,7 +4,8 @@ import { createServerFn } from "@tanstack/react-start";
 export const checkAdminPasscode = createServerFn({ method: "POST" })
   .validator((passcode: unknown) => String(passcode ?? "").slice(0, 200))
   .handler(async ({ data }) => {
-    const expected = process.env.ADMIN_PASSCODE;
-    // With no passcode configured, the simulation stays locked.
-    return { ok: Boolean(expected) && data === expected };
+    // Keep this inside the handler, which is left out of the code sent to visitors.
+    // Setting ADMIN_PASSCODE on the server replaces the built-in passcode.
+    const expected = process.env.ADMIN_PASSCODE || "ThreeKings1234";
+    return { ok: data === expected };
   });
