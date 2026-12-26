@@ -1,8 +1,8 @@
 import { STOPS, type Stop } from "./stops";
 
 export const HOUR = 36e5;
-/** The journey lasts 7 hours. */
-export const DURATION = 7 * HOUR;
+/** The journey lasts 4½ hours. */
+export const DURATION = 4.5 * HOUR;
 export const LEGS = STOPS.length - 1;
 /** Gifts count up over the whole journey and finish on the return to Babylon. */
 export const TOTAL_GIFTS = 1013993823;
