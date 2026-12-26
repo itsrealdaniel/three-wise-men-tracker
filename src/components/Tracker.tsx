@@ -99,10 +99,8 @@ const CSS = `
 .tracker button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 #ww-top { position: absolute; z-index: 1000; top: 0; left: 0; right: 0; text-align: center; pointer-events: none; }
 .ww-timer { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 16px); right: 16px; padding: 8px 10px 10px; border-radius: 20px; background: #0f8a43; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
-#ww-top h1 { margin: 0; padding: calc(env(safe-area-inset-top, 0px) + 20px) 12px 0; color: #fff; font-size: clamp(22px, 3.2vw, 42px); text-shadow: 0 2px 4px rgba(0,0,0,.35); }
-@media (max-width: 1150px) {
-  #ww-top h1 { padding-top: calc(env(safe-area-inset-top, 0px) + 100px); }
-}
+#ww-top::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 130px; background: linear-gradient(rgba(0,0,0,.18), transparent); }
+#ww-top h1 { position: relative; margin: 0; height: 58px; padding-top: calc(env(safe-area-inset-top, 0px) + 20px); display: flex; align-items: center; justify-content: center; white-space: nowrap; color: #fff; font-size: clamp(20px, 3.2vw, 42px); text-shadow: 0 2px 4px rgba(0,0,0,.35); }
 .ww-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ww-units { display: flex; }
 .ww-units > div { min-width: 76px; padding: 0 8px; }
@@ -150,6 +148,10 @@ const CSS = `
 .tracker #settings { position: absolute !important; top: calc(env(safe-area-inset-top, 0px) + 92px) !important; left: 16px !important; right: auto !important; bottom: auto !important; margin: 0 !important; transform: none !important; translate: none !important; width: min(320px, calc(100% - 32px)) !important; min-width: 0 !important; max-width: none !important; max-height: calc(100% - 110px) !important; overflow: auto !important; box-sizing: border-box !important; text-align: left; }
 .tracker #settings small { display: block; color: #6b4e00 !important; }
 .tracker #settings select, .tracker #settings input:not([type="checkbox"]) { max-width: 100%; box-sizing: border-box; }
+@media (max-width: 1150px) {
+  .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 92px); }
+  .tracker button.ww-full { top: calc(env(safe-area-inset-top, 0px) + 190px); }
+}
 `;
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
