@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, Marker, Polyline, TileLayer } from "leaflet";
 import kingsIcon from "@/assets/three-wise-men.png.asset.json";
 import {
-  central,
+  spain,
   DURATION,
   formatDuration,
   HOUR,
@@ -116,7 +116,7 @@ export function Tracker() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [day, setDay] = useState(6);
-  const [time, setTime] = useState("18:00:00");
+  const [time, setTime] = useState("19:00:00");
   const [speed, setSpeed] = useState(1);
   const [isAdmin, setIsAdmin] = useState(false);
   const [passcode, setPasscode] = useState("");
@@ -275,7 +275,7 @@ export function Tracker() {
         simClock:
           (c.simulated ? text.simulatedPrefix : text.livePrefix) +
           new Date(target).toLocaleString(text.locale, {
-            timeZone: "America/Chicago",
+            timeZone: "Europe/Madrid",
             month: "long",
             day: "numeric",
             hour: "numeric",
@@ -407,11 +407,11 @@ export function Tracker() {
             <button
               type="button"
               onClick={() => {
-                // Today's Central time of day, placed on January 6 (noon onward) or January 7 (morning).
-                const c = new Date(Date.now() - 6 * HOUR);
+                // Today's time of day in Spain, placed on January 6 (noon onward) or January 7 (morning).
+                const c = new Date(Date.now() + HOUR);
                 const h = c.getUTCHours();
                 setClock(
-                  central(year, h >= 12 ? 6 : 7, h, c.getUTCMinutes(), c.getUTCSeconds()),
+                  spain(year, h >= 12 ? 6 : 7, h, c.getUTCMinutes(), c.getUTCSeconds()),
                   1,
                 );
                 follow();
@@ -434,8 +434,8 @@ export function Tracker() {
             <button
               type="button"
               onClick={() => {
-                const [h = 18, m = 0, sec = 0] = (time || "18:00").split(":").map(Number);
-                setClock(central(year, day, h, m, sec), clock.current.speed);
+                const [h = 19, m = 0, sec = 0] = (time || "19:00").split(":").map(Number);
+                setClock(spain(year, day, h, m, sec), clock.current.speed);
                 follow();
               }}
             >
