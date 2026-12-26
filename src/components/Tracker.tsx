@@ -142,6 +142,16 @@ const CSS = `
   .ww-card { width: 100%; max-width: 360px; min-height: 0; }
   #ww-drawer { bottom: 290px; max-height: calc(100% - 420px); }
 }
+/* The app stylesheet also styles buttons and #settings, so these have to win over it. */
+.tracker button.ww-round { position: absolute !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; min-width: 0 !important; min-height: 0 !important; transform: none !important; }
+.tracker button.ww-menu { width: 58px !important; height: 58px !important; background: #1a73e8 !important; }
+.tracker button.ww-full { background: #7b2fbe !important; }
+.tracker .ww-zoom button, .tracker button.ww-explore { margin-left: 0; margin-right: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.tracker button.ww-explore { color: #fff !important; }
+.tracker .ww-zoom button { color: #666 !important; }
+.tracker #settings { position: absolute !important; top: calc(env(safe-area-inset-top, 0px) + 92px) !important; left: 16px !important; right: auto !important; bottom: auto !important; margin: 0 !important; transform: none !important; translate: none !important; width: min(320px, calc(100% - 32px)) !important; min-width: 0 !important; max-width: none !important; max-height: calc(100% - 110px) !important; overflow: auto !important; box-sizing: border-box !important; text-align: left; }
+.tracker #settings small { display: block; color: #6b4e00 !important; }
+.tracker #settings select, .tracker #settings input:not([type="checkbox"]) { max-width: 100%; box-sizing: border-box; }
 `;
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
