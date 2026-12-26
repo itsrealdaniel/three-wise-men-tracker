@@ -56,8 +56,10 @@ function nearestStop(lat: number, lon: number): number {
   return best;
 }
 
-// Pans so the Wise Men sit in the middle of the map area the boxes leave visible.
-function centerOn(map: LeafletMap, position: [number, number]) {
+// Pans until the Wise Men's picture is midway between the top box and the bottom panel.
+function centerOn(map: LeafletMap, marker: Marker) {
+  const icon = marker.getElement()?.getBoundingClientRect();
+  if (!icon) return;
   const area = map.getContainer().getBoundingClientRect();
   const middle = area.left + area.width / 2;
   // Only boxes lying across the middle of the screen can hide the Wise Men.
@@ -67,11 +69,12 @@ function centerOn(map: LeafletMap, position: [number, number]) {
   };
   const top = Math.max(area.top, box("top")?.bottom ?? area.top);
   const bottom = Math.min(area.bottom, box("panel")?.top ?? area.bottom);
-  // With too little room between the boxes, fall back to the true center.
-  const offset = bottom - top > 80 ? (top + bottom) / 2 - (area.top + area.height / 2) : 0;
-  const zoom = map.getZoom();
-  const point = map.project(position, zoom).subtract([0, offset]);
-  map.panTo(map.unproject(point, zoom), { animate: false });
+  // With no room for the picture between the boxes, fall back to the true center.
+  const targetY = bottom - top >= icon.height ? (top + bottom) / 2 : area.top + area.height / 2;
+  // Measure the picture as drawn, so page styles that shift it are corrected too.
+  const dx = Math.round(icon.left + icon.width / 2 - middle);
+  const dy = Math.round(icon.top + icon.height / 2 - targetY);
+  if (dx || dy) map.panBy([dx, dy], { animate: false });
 }
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
@@ -263,7 +266,8 @@ export function Tracker() {
         ...STOPS.slice(0, j.index + 1).map((s): [number, number] => [s[1], s[2]]),
         j.position,
       ]);
-      if (c.following && !c.zooming && mapRef.current) centerOn(mapRef.current, j.position);
+      if (c.following && !c.zooming && mapRef.current && kingsRef.current)
+        centerOn(mapRef.current, kingsRef.current);
 
       const text = TEXT[langRef.current];
       setHud({
