@@ -10,7 +10,7 @@ import {
   journeyYear,
   LEGS,
 } from "@/lib/journey";
-import { LANG_NAMES, TEXT, type Lang } from "@/lib/i18n";
+import { LANG_NAMES, placeName, TEXT, type Lang } from "@/lib/i18n";
 import { STOPS } from "@/lib/stops";
 import { checkAdminPasscode } from "@/lib/admin.functions";
 
@@ -200,12 +200,12 @@ export function Tracker() {
           (c.simulated ? text.simulatedTag : "") +
           (j.before ? text.begins : j.done ? text.home : text.following),
         clock: j.done ? text.merry : formatDuration(j.countdown),
-        last: j.lastSeen,
+        last: placeName(j.lastSeen, langRef.current),
         next: j.done
           ? text.complete
           : j.before
-            ? j.nextStop
-            : text.nextIn(j.nextStop, formatDuration(j.nextStopIn)),
+            ? placeName(j.nextStop, langRef.current)
+            : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
       });
