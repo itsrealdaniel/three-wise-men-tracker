@@ -1,4 +1,14 @@
 const en = {
+  streamer: "Streamer mode",
+  hidden: "Hidden in streamer mode",
+  homeTitle: "Arrival at your house",
+  findHome: "Use my location",
+  chooseCity: "Or choose your nearest city",
+  locating: "Finding you...",
+  noLocation: "Couldn't get your location. Choose a city instead.",
+  nearest: "Closest stop",
+  arrives: "They arrive",
+  arrived: "They came by",
   dayUnit: "d",
   locale: "en-US",
   mapLang: "en",
@@ -46,6 +56,16 @@ const en = {
 };
 
 const es: typeof en = {
+  streamer: "Modo streamer",
+  hidden: "Oculto en modo streamer",
+  homeTitle: "Llegada a tu casa",
+  findHome: "Usar mi ubicación",
+  chooseCity: "O elige tu ciudad más cercana",
+  locating: "Localizando...",
+  noLocation: "No se ha podido obtener tu ubicación. Elige una ciudad.",
+  nearest: "Parada más cercana",
+  arrives: "Llegan",
+  arrived: "Pasaron",
   dayUnit: "d",
   locale: "es-ES",
   mapLang: "es",
@@ -93,6 +113,16 @@ const es: typeof en = {
 };
 
 const fr: typeof en = {
+  streamer: "Mode streamer",
+  hidden: "Masqué en mode streamer",
+  homeTitle: "Arrivée chez vous",
+  findHome: "Utiliser ma position",
+  chooseCity: "Ou choisissez la ville la plus proche",
+  locating: "Localisation...",
+  noLocation: "Position introuvable. Choisissez une ville.",
+  nearest: "Étape la plus proche",
+  arrives: "Ils arrivent",
+  arrived: "Ils sont passés",
   dayUnit: "j",
   locale: "fr-FR",
   mapLang: "fr",
@@ -139,6 +169,16 @@ const fr: typeof en = {
 };
 
 const de: typeof en = {
+  streamer: "Streamer-Modus",
+  hidden: "Im Streamer-Modus ausgeblendet",
+  homeTitle: "Ankunft bei dir zu Hause",
+  findHome: "Meinen Standort nutzen",
+  chooseCity: "Oder wähle die nächste Stadt",
+  locating: "Standort wird gesucht...",
+  noLocation: "Standort nicht verfügbar. Wähle eine Stadt.",
+  nearest: "Nächster Halt bei dir",
+  arrives: "Ankunft",
+  arrived: "Sie waren da",
   dayUnit: "T",
   locale: "de-DE",
   mapLang: "de",
@@ -185,6 +225,16 @@ const de: typeof en = {
 };
 
 const it: typeof en = {
+  streamer: "Modalità streamer",
+  hidden: "Nascosto in modalità streamer",
+  homeTitle: "Arrivo a casa tua",
+  findHome: "Usa la mia posizione",
+  chooseCity: "O scegli la città più vicina",
+  locating: "Ricerca in corso...",
+  noLocation: "Posizione non disponibile. Scegli una città.",
+  nearest: "Tappa più vicina",
+  arrives: "Arrivano",
+  arrived: "Sono passati",
   dayUnit: "g",
   locale: "it-IT",
   mapLang: "it",
@@ -231,6 +281,16 @@ const it: typeof en = {
 };
 
 const pt: typeof en = {
+  streamer: "Modo streamer",
+  hidden: "Oculto no modo streamer",
+  homeTitle: "Chegada a sua casa",
+  findHome: "Usar a minha localização",
+  chooseCity: "Ou escolha a cidade mais próxima",
+  locating: "A localizar...",
+  noLocation: "Não foi possível obter a localização. Escolha uma cidade.",
+  nearest: "Paragem mais próxima",
+  arrives: "Chegam",
+  arrived: "Passaram",
   dayUnit: "d",
   locale: "pt-PT",
   mapLang: "pt-PT",
@@ -277,6 +337,16 @@ const pt: typeof en = {
 };
 
 const el: typeof en = {
+  streamer: "Λειτουργία streamer",
+  hidden: "Κρυφό σε λειτουργία streamer",
+  homeTitle: "Άφιξη στο σπίτι σας",
+  findHome: "Χρήση της τοποθεσίας μου",
+  chooseCity: "Ή επιλέξτε την πλησιέστερη πόλη",
+  locating: "Εντοπισμός...",
+  noLocation: "Δεν βρέθηκε η τοποθεσία σας. Επιλέξτε πόλη.",
+  nearest: "Πλησιέστερη στάση",
+  arrives: "Φτάνουν",
+  arrived: "Πέρασαν",
   dayUnit: "η",
   locale: "el-GR",
   mapLang: "el",
@@ -323,6 +393,16 @@ const el: typeof en = {
 };
 
 const ro: typeof en = {
+  streamer: "Mod streamer",
+  hidden: "Ascuns în modul streamer",
+  homeTitle: "Sosirea la tine acasă",
+  findHome: "Folosește locația mea",
+  chooseCity: "Sau alege cel mai apropiat oraș",
+  locating: "Se caută locația...",
+  noLocation: "Locația nu a putut fi obținută. Alege un oraș.",
+  nearest: "Cea mai apropiată oprire",
+  arrives: "Sosesc",
+  arrived: "Au trecut",
   dayUnit: "z",
   locale: "ro-RO",
   mapLang: "ro",
@@ -369,6 +449,16 @@ const ro: typeof en = {
 };
 
 const ru: typeof en = {
+  streamer: "Режим стримера",
+  hidden: "Скрыто в режиме стримера",
+  homeTitle: "Прибытие к вашему дому",
+  findHome: "Определить моё местоположение",
+  chooseCity: "Или выберите ближайший город",
+  locating: "Определяем...",
+  noLocation: "Не удалось определить местоположение. Выберите город.",
+  nearest: "Ближайшая остановка",
+  arrives: "Прибудут",
+  arrived: "Уже проходили",
   dayUnit: "д",
   locale: "ru-RU",
   mapLang: "ru",
