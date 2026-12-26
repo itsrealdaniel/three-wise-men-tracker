@@ -95,6 +95,39 @@ function arrivalMessage(left: number, t: (typeof TEXT)[Lang]): string {
   return t.arrivingHours(Math.floor(halves / 2), halves % 2 === 1);
 }
 
+// The main picture of a city's Wikipedia article, looked up once per city.
+type CityPhoto = { src: string; page: string };
+const photoCache = new Map<string, CityPhoto | null>();
+
+function useCityPhoto(city: string): CityPhoto | null {
+  const [found, setFound] = useState<{ city: string; photo: CityPhoto | null } | null>(null);
+  useEffect(() => {
+    if (!city) return;
+    let current = true;
+    const cached = photoCache.get(city);
+    if (cached !== undefined) {
+      setFound({ city, photo: cached });
+      return;
+    }
+    const title = encodeURIComponent((city.split(",")[0] ?? city).trim().replace(/ /g, "_"));
+    fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const src: string | undefined = data?.thumbnail?.source;
+        const photo = src ? { src, page: data.content_urls?.desktop?.page ?? src } : null;
+        photoCache.set(city, photo);
+        if (current) setFound({ city, photo });
+      })
+      .catch(() => {
+        // Offline or blocked: the card keeps its plain background.
+      });
+    return () => {
+      current = false;
+    };
+  }, [city]);
+  return found && found.city === city ? found.photo : null;
+}
+
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
 function centerOn(map: LeafletMap, marker: Marker) {
   const icon = marker.getElement()?.getBoundingClientRect();
@@ -184,6 +217,15 @@ const CSS = `
 /* Long translated titles wrap beside the menu button on phones. */
 @media (max-width: 720px) {
   #ww-top h1 { white-space: normal; padding-left: 84px; padding-right: 20px; font-size: 20px; line-height: 1.15; }
+}
+/* Stacked city picture card. */
+.ww-stack { position: relative; flex: none; box-sizing: border-box; width: 300px; height: 180px; margin: 0; border: 4px solid #fff; border-bottom: 0; background: #0b6fb8; box-shadow: 0 -10px 0 -5px #0b6fb8, 0 -14px 0 -5px #fff, 0 -23px 0 -12px #06182f, 0 -27px 0 -12px #fff; }
+.ww-stack img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ww-stack figcaption { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 8px 14px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.85); }
+.ww-stack figcaption span { font-size: 30px; line-height: 1.1; }
+.ww-stack a { color: #fff; font-size: 12px; }
+@media (max-width: 1000px) {
+  .ww-stack { display: none; }
 }
 `;
 
@@ -279,6 +321,7 @@ export function Tracker() {
     next: "",
     count: "",
     gifts: "0",
+    city: "",
     distance: "0",
     left: 0,
     done: false,
@@ -426,6 +469,7 @@ export function Tracker() {
             : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn).replace("d ", `${text.dayUnit} `)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
+        city: STOPS[j.index]?.[0] ?? "",
         distance: Math.round(
           (DISTANCE_TO[j.index] ?? 0) +
             km([STOPS[j.index]?.[1] ?? j.position[0], STOPS[j.index]?.[2] ?? j.position[1]], j.position),
@@ -479,6 +523,7 @@ export function Tracker() {
       { timeout: 10000 },
     );
   };
+  const photo = useCityPhoto(hud.city);
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.();
@@ -725,6 +770,20 @@ export function Tracker() {
             </div>
           </div>
         </section>
+
+        {hud.city && (
+          <figure className="ww-stack">
+            {photo && <img src={photo.src} alt={placeName(hud.city, lang)} />}
+            <figcaption>
+              <span style={TITLE_FONT}>{placeName(hud.city, lang)}</span>
+              {photo && (
+                <a href={photo.page} target="_blank" rel="noreferrer">
+                  Wikipedia
+                </a>
+              )}
+            </figcaption>
+          </figure>
+        )}
 
       </div>
 
