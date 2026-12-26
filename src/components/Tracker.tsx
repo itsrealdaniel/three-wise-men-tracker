@@ -116,11 +116,12 @@ export function Tracker() {
       // Storage can be blocked; the choice then lasts until reload.
     }
   };
-  // Only the stop number is saved, never the visitor's coordinates.
+  // Only the stop name is saved, never the visitor's coordinates.
   const [homeStop, setHomeStop] = useState<number | null>(() => {
     try {
-      const saved = Number(localStorage.getItem("homeStop"));
-      return Number.isInteger(saved) && saved >= 1 && saved <= LEGS ? saved : null;
+      const saved = localStorage.getItem("homeStopName");
+      const index = STOPS.findIndex((s, i) => i > 0 && s[0] === saved);
+      return index > 0 ? index : null;
     } catch {
       return null;
     }
@@ -128,8 +129,8 @@ export function Tracker() {
   const saveHomeStop = (stop: number | null) => {
     setHomeStop(stop);
     try {
-      if (stop === null) localStorage.removeItem("homeStop");
-      else localStorage.setItem("homeStop", String(stop));
+      if (stop === null) localStorage.removeItem("homeStopName");
+      else localStorage.setItem("homeStopName", STOPS[stop]?.[0] ?? "");
     } catch {
       // Storage can be blocked; the choice then lasts until reload.
     }
