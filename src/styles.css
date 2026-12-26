@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -155,4 +156,111 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+}
+
+/* ---- Three Wise Men Tracker ---- */
+.tracker {
+  --night: #1b1640ee;
+  --gold: #e7bd55;
+  --star: #ffd978;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #1b1640;
+  color: #fff;
+  font-family: Georgia, serif;
+}
+.tracker #map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.tracker .box {
+  position: fixed;
+  z-index: 1000;
+  background: var(--night);
+  color: #fff;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  padding: 8px 14px;
+}
+.tracker #top {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(92%, 420px);
+}
+.tracker #top h1 {
+  color: var(--star);
+  font-size: 20px;
+  font-weight: bold;
+  line-height: normal;
+}
+.tracker #clock {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.tracker #panel {
+  bottom: 22px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  text-align: center;
+}
+.tracker small {
+  display: block;
+  color: var(--star);
+  text-transform: uppercase;
+}
+.tracker button {
+  background: var(--gold);
+  color: #000;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.tracker input[type="range"] {
+  width: 100%;
+}
+.tracker #settings {
+  top: 170px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(86%, 380px);
+  max-height: 55%;
+  overflow: auto;
+  z-index: 1100;
+  text-align: center;
+}
+.tracker #settings button,
+.tracker #settings select,
+.tracker #settings input {
+  margin: 3px;
+  font: inherit;
+}
+.tracker #settings select,
+.tracker #settings input[type="time"] {
+  background: #fff;
+  color: #000;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.tracker .kings {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 0 8px gold);
+}
+.tracker #credit {
+  font-size: 11px;
+  width: 100%;
+}
+.tracker #credit a {
+  color: var(--star);
+  text-decoration: underline;
 }
