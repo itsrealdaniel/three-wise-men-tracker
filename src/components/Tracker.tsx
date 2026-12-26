@@ -215,10 +215,10 @@ export function Tracker() {
         >
           {hud.clock}
         </div>
-        <button type="button" onClick={follow}>
+        <button type="button" style={COUNTDOWN_FONT} onClick={follow}>
           Follow the Wise Men
         </button>{" "}
-        <button type="button" onClick={() => setSettingsOpen((open) => !open)}>
+        <button type="button" style={COUNTDOWN_FONT} onClick={() => setSettingsOpen((open) => !open)}>
           ⚙️ Settings
         </button>
       </div>
