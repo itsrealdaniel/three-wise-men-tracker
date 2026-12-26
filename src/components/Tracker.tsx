@@ -32,6 +32,22 @@ const MAP_STYLE = encodeURIComponent(
 const tileUrl = (mapLang: string) =>
   `https://mt{s}.google.com/vt/lyrs=m&hl=${mapLang}&x={x}&y={y}&z={z}&apistyle=${MAP_STYLE}`;
 
+// Great-circle distance in km between two [lat, lon] points.
+function km([aLat, aLon]: [number, number], [bLat, bLon]: [number, number]): number {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
+    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLon - aLon) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// Distance from the start to each stop, added up once.
+const DISTANCE_TO = STOPS.reduce<number[]>((total, s, i) => {
+  const prev = STOPS[i - 1];
+  total.push(prev ? (total[i - 1] ?? 0) + km([prev[1], prev[2]], [s[1], s[2]]) : 0);
+  return total;
+}, []);
+
 const LABEL_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 700 };
 const VALUE_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 400 };
 const COUNTDOWN_FONT = { fontFamily: "'Inter', sans-serif" };
@@ -264,6 +280,7 @@ export function Tracker() {
     next: "",
     count: "",
     gifts: "0",
+    distance: "0",
     left: 0,
     done: false,
     before: false,
@@ -410,6 +427,10 @@ export function Tracker() {
             : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
+        distance: Math.round(
+          (DISTANCE_TO[j.index] ?? 0) +
+            km([STOPS[j.index]?.[1] ?? j.position[0], STOPS[j.index]?.[2] ?? j.position[1]], j.position),
+        ).toLocaleString(text.locale),
         left: Math.max(0, j.countdown),
         done: j.done,
         before: j.before,
@@ -464,6 +485,10 @@ export function Tracker() {
     else void document.documentElement.requestFullscreen?.();
   };
   const homeArrival = homeStop === null ? 0 : start + (homeStop * DURATION) / LEGS;
+
+  // Arrived at the chosen city, or the whole journey is over. Streamer mode keeps the city private.
+  const arrived =
+    hud.done || (!streamer && homeStop !== null && hud.now > 0 && hud.now >= homeArrival);
 
   return (
     <div className="tracker">
@@ -661,24 +686,31 @@ export function Tracker() {
         </button>
 
         <section className="ww-card" style={VALUE_FONT}>
-          <div className="ww-arrival">
-            <small style={LABEL_FONT}>Arrival</small>
-            {streamer ? (
-              <span>{t.hidden}</span>
-            ) : homeStop === null ? (
-              <button type="button" onClick={() => setExploreOpen(true)}>
-                {t.chooseCity}
-              </button>
-            ) : (
-              hud.now > 0 && (
-                <>
-                  <span data-testid="arrival-message">
-                    {arrivalMessage(homeArrival - hud.now)}
-                  </span>
-                </>
-              )
-            )}
-          </div>
+          {arrived ? (
+            <div className="ww-arrival">
+              <small style={LABEL_FONT}>Distance travelled</small>
+              <strong data-testid="distance">{hud.distance} km</strong>
+            </div>
+          ) : (
+            <div className="ww-arrival">
+              <small style={LABEL_FONT}>Arrival</small>
+              {streamer ? (
+                <span>{t.hidden}</span>
+              ) : homeStop === null ? (
+                <button type="button" onClick={() => setExploreOpen(true)}>
+                  {t.chooseCity}
+                </button>
+              ) : (
+                hud.now > 0 && (
+                  <>
+                    <span data-testid="arrival-message">
+                      {arrivalMessage(homeArrival - hud.now)}
+                    </span>
+                  </>
+                )
+              )}
+            </div>
+          )}
           <div>
             <small style={LABEL_FONT}>{t.nextStop}</small>
             <strong data-testid="next">{hud.next}</strong>
