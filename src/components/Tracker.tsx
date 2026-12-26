@@ -20,7 +20,8 @@ const SPEEDS = [1, 10, 60, 300];
 const LABEL_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 700 };
 const VALUE_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 400 };
 const COUNTDOWN_FONT = { fontFamily: "'Inter', sans-serif" };
-const TITLE_FONT = { fontFamily: "'Lobster', cursive", fontWeight: 400 };
+// Comfortaa draws the Greek letters, which Lobster doesn't have.
+const TITLE_FONT = { fontFamily: "'Lobster', 'Comfortaa', cursive", fontWeight: 400 };
 
 type Clock = {
   simulated: boolean;
@@ -61,11 +62,12 @@ export function Tracker() {
   const [lang, setLang] = useState<Lang>(() => {
     try {
       const saved = localStorage.getItem("lang");
-      if (saved === "en" || saved === "es") return saved;
+      if (saved && saved in TEXT) return saved as Lang;
     } catch {
       // Storage can be blocked; fall back to the browser language.
     }
-    return navigator.language.startsWith("es") ? "es" : "en";
+    const browser = navigator.language.slice(0, 2);
+    return browser in TEXT ? (browser as Lang) : "en";
   });
   const t = TEXT[lang];
   const langRef = useRef(lang);
@@ -158,7 +160,7 @@ export function Tracker() {
     document.querySelector('meta[name="description"]')?.setAttribute("content", text.description);
     const tiles = tilesRef.current;
     if (tiles) {
-      mapRef.current?.attributionControl.removeAttribution(TEXT[lang === "en" ? "es" : "en"].mapData);
+      mapRef.current?.attributionControl.removeAttribution(tiles.options.attribution ?? "");
       mapRef.current?.attributionControl.addAttribution(text.mapData);
       tiles.options.attribution = text.mapData;
       tiles.setUrl(`https://mt{s}.google.com/vt/lyrs=y&hl=${text.mapLang}&x={x}&y={y}&z={z}`);
@@ -199,7 +201,7 @@ export function Tracker() {
         status:
           (c.simulated ? text.simulatedTag : "") +
           (j.before ? text.begins : j.done ? text.home : text.following),
-        clock: j.done ? text.merry : formatDuration(j.countdown),
+        clock: j.done ? text.merry : formatDuration(j.countdown).replace("d ", `${text.dayUnit} `),
         last: placeName(j.lastSeen, langRef.current),
         next: j.done
           ? text.complete
@@ -240,17 +242,6 @@ export function Tracker() {
 
       <div id="top" className="box">
         <h1 style={TITLE_FONT}>⭐ {t.title} ⭐</h1>
-        <select
-          value={lang}
-          onChange={(e) => setLang(e.target.value as Lang)}
-          aria-label={t.language}
-        >
-          {Object.entries(LANG_NAMES).map(([code, name]) => (
-            <option key={code} value={code}>
-              {name}
-            </option>
-          ))}
-        </select>
         <div data-testid="status" style={COUNTDOWN_FONT}>{hud.status}</div>
         <div
           id="clock"
@@ -269,6 +260,16 @@ export function Tracker() {
 
       {settingsOpen && (
         <div id="settings" className="box">
+          <label>
+            <small>{t.language}</small>
+            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+              {Object.entries(LANG_NAMES).map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           {isAdmin ? (
             <>
             <small>{t.timeChanger}</small>
