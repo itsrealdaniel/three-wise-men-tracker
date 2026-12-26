@@ -716,7 +716,7 @@ export function Tracker() {
             <strong data-testid="next">{hud.next}</strong>
           </div>
           <div>
-            <small style={LABEL_FONT}>{t.gifts}</small>
+            <small style={LABEL_FONT}>Gifts delivered</small>
             <strong data-testid="gifts">{hud.gifts}</strong>
           </div>
           <div className="ww-row">
@@ -740,7 +740,7 @@ export function Tracker() {
           <span data-testid="count" style={VALUE_FONT}>{hud.count}</span>
         </div>
         <div>
-          <small style={LABEL_FONT}>{t.gifts}</small>
+          <small style={LABEL_FONT}>Gifts delivered</small>
           <span style={COUNTDOWN_FONT}>{t.giftList}</span>
         </div>
         <div>
