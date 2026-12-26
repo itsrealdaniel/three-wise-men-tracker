@@ -107,7 +107,6 @@ const CSS = `
 .ww-units > div + div { border-left: 1px solid rgba(255,255,255,.3); }
 .ww-units strong { display: block; font-size: 42px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .ww-units span { display: block; font-size: 13px; text-transform: uppercase; }
-.ww-merry { display: block; font-size: 28px; }
 .ww-round { position: absolute; z-index: 1001; width: 58px; height: 58px; border: 0; border-radius: 50%; display: grid; place-items: center; }
 .ww-round svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.5; }
 .ww-menu { top: calc(env(safe-area-inset-top, 0px) + 20px); left: 4.8vw; background: #1a73e8; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #1356b0; }
@@ -248,6 +247,7 @@ export function Tracker() {
     gifts: "0",
     left: 0,
     done: false,
+    before: false,
   });
 
   // Every clock change goes through here so the Wise Men glide to the new spot.
@@ -393,6 +393,7 @@ export function Tracker() {
         gifts: j.gifts.toLocaleString(text.locale),
         left: Math.max(0, j.countdown),
         done: j.done,
+        before: j.before,
       });
       raf = requestAnimationFrame(tick);
     };
@@ -453,15 +454,12 @@ export function Tracker() {
 
       <header id="ww-top">
         <h1 style={TITLE_FONT}>{TITLE}</h1>
-        <div className="ww-timer">
-          <span className="ww-hidden" data-testid="status">
-            {hud.status}
-          </span>
-          {hud.done ? (
-            <span className="ww-merry" data-testid="clock">
-              {hud.clock}
-            </span>
-          ) : (
+        <span className="ww-hidden" data-testid="status">
+          {hud.status}
+        </span>
+        {/* The countdown shows only until the journey starts and tracking begins. */}
+        {hud.before && (
+          <div className="ww-timer">
             <div className="ww-units" data-testid="clock" role="timer" aria-label={hud.clock}>
               {[
                 ["Days", Math.floor(hud.left / (24 * HOUR))],
@@ -475,8 +473,8 @@ export function Tracker() {
                 </div>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </header>
 
       <button
