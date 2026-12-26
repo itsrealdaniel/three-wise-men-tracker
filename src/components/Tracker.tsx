@@ -75,6 +75,9 @@ function arrivalMessage(left: number): string {
   if (left <= 0) return "Three Wise Men have arrived";
   const halfHour = 30 * 60 * 1000;
   if (left <= halfHour) return "Three Wise Men will arrive soon";
+  const days = Math.floor(left / (48 * halfHour));
+  if (left > 48 * halfHour)
+    return `Three Wise Men will arrive in ${days} ${days === 1 ? "day" : "days"}`;
   const halves = Math.ceil(left / halfHour);
   const hours = Math.floor(halves / 2);
   const amount = halves % 2 ? `${hours} and ½ hours` : hours === 1 ? "1 hour" : `${hours} hours`;
@@ -163,7 +166,6 @@ const CSS = `
   .tracker button.ww-full { top: calc(env(safe-area-inset-top, 0px) + 190px); }
 }
 .ww-arrival { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.3); font-size: 14px; }
-.ww-arrival strong { margin-bottom: 4px; }
 .ww-arrival span { display: block; }
 @media (max-width: 720px) {
   #ww-drawer { bottom: 360px; max-height: calc(100% - 460px); }
@@ -670,20 +672,9 @@ export function Tracker() {
             ) : (
               hud.now > 0 && (
                 <>
-                  <strong>
-                    {new Date(homeArrival).toLocaleString(t.locale, {
-                      month: "long",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </strong>
-                  {/* The sentence starts a day ahead; before that the date says enough. */}
-                  {homeArrival - hud.now <= 24 * HOUR && (
-                    <span data-testid="arrival-message">
-                      {arrivalMessage(homeArrival - hud.now)}
-                    </span>
-                  )}
+                  <span data-testid="arrival-message">
+                    {arrivalMessage(homeArrival - hud.now)}
+                  </span>
                 </>
               )
             )}
