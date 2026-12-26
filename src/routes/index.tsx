@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&family=Inter:wght@400;700&family=Lobster&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;700&family=Inter:wght@400;700&family=Comfortaa:wght@400&family=Lobster&display=swap",
       },
     ],
   }),
