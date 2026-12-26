@@ -99,6 +99,10 @@ const CSS = `
 .tracker button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 #ww-top { position: absolute; z-index: 1000; top: 0; left: 0; right: 0; text-align: center; pointer-events: none; }
 .ww-timer { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 16px); right: 16px; padding: 8px 10px 10px; border-radius: 20px; background: #0f8a43; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+#ww-top h1 { margin: 0; padding: calc(env(safe-area-inset-top, 0px) + 20px) 12px 0; color: #fff; font-size: clamp(22px, 3.2vw, 42px); text-shadow: 0 2px 4px rgba(0,0,0,.35); }
+@media (max-width: 1150px) {
+  #ww-top h1 { padding-top: calc(env(safe-area-inset-top, 0px) + 100px); }
+}
 .ww-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ww-units { display: flex; }
 .ww-units > div { min-width: 76px; padding: 0 8px; }
@@ -446,6 +450,7 @@ export function Tracker() {
       <style>{CSS}</style>
 
       <header id="ww-top">
+        <h1 style={TITLE_FONT}>{TITLE}</h1>
         <div className="ww-timer">
           <span className="ww-hidden" data-testid="status">
             {hud.status}
