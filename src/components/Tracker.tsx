@@ -11,9 +11,14 @@ import {
   LEGS,
 } from "@/lib/journey";
 import { STOPS } from "@/lib/stops";
+import { checkAdminPasscode } from "@/lib/admin.functions";
 
 const ORIGIN: [number, number] = [STOPS[0]?.[1] ?? 32.54, STOPS[0]?.[2] ?? 44.42];
 const SPEEDS = [1, 10, 60, 300];
+
+const LABEL_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 700 };
+const VALUE_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 400 };
+const TITLE_FONT = { fontFamily: "'Lobster', cursive", fontWeight: 400 };
 
 type Clock = {
   simulated: boolean;
@@ -55,6 +60,10 @@ export function Tracker() {
   const [day, setDay] = useState(6);
   const [time, setTime] = useState("18:00:00");
   const [speed, setSpeed] = useState(1);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [passError, setPassError] = useState("");
+  const [checking, setChecking] = useState(false);
   const [hud, setHud] = useState({
     simClock: "",
     status: "",
@@ -176,12 +185,27 @@ export function Tracker() {
     clock.current.following = true;
   };
 
+  const unlock = async () => {
+    setChecking(true);
+    setPassError("");
+    try {
+      const { ok } = await checkAdminPasscode({ data: passcode });
+      setIsAdmin(ok);
+      if (ok) setPasscode("");
+      else setPassError("That passcode didn't work.");
+    } catch {
+      setPassError("Couldn't check the passcode. Try again.");
+    } finally {
+      setChecking(false);
+    }
+  };
+
   return (
     <div className="tracker">
       <div id="map" ref={mapEl} />
 
       <div id="top" className="box">
-        <h1>⭐ Three Wise Men Tracker ⭐</h1>
+        <h1 style={TITLE_FONT}>⭐ Three Wise Men Tracker ⭐</h1>
         <div data-testid="status">{hud.status}</div>
         <div id="clock" data-testid="clock">
           {hud.clock}
@@ -196,75 +220,99 @@ export function Tracker() {
 
       {settingsOpen && (
         <div id="settings" className="box">
-          <small>Time changer (Central Time)</small>
-          <div data-testid="sim-clock">{hud.simClock}</div>
-          <button
-            type="button"
-            onClick={() => {
-              setClock(Date.now(), 1, false);
-              follow();
-            }}
-          >
-            Live Real Clock
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              // Today's Central time of day, placed on January 6 (noon onward) or January 7 (morning).
-              const c = new Date(Date.now() - 6 * HOUR);
-              const h = c.getUTCHours();
-              setClock(
-                central(year, h >= 12 ? 6 : 7, h, c.getUTCMinutes(), c.getUTCSeconds()),
-                1,
-              );
-              follow();
-            }}
-          >
-            Simulate Tracker Right Now
-          </button>
-          <small>Choose any time</small>
-          <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Date">
-            <option value={6}>January 6</option>
-            <option value={7}>January 7</option>
-          </select>
-          <input
-            type="time"
-            step={1}
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            aria-label="Time"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const [h = 18, m = 0, sec = 0] = (time || "18:00").split(":").map(Number);
-              setClock(central(year, day, h, m, sec), clock.current.speed);
-              follow();
-            }}
-          >
-            Set Tracker Date &amp; Time
-          </button>
-          <small>
-            Speed: <span data-testid="speed-text">{Math.round(speed)}x</span>
-          </small>
-          {SPEEDS.map((s) => (
+          {isAdmin ? (
+            <>
+            <small>Time changer (Central Time)</small>
+            <div data-testid="sim-clock">{hud.simClock}</div>
             <button
               type="button"
-              key={s}
-              onClick={() => setClock(clockNow(clock.current), s)}
+              onClick={() => {
+                setClock(Date.now(), 1, false);
+                follow();
+              }}
             >
-              {s}x
+              Live Real Clock
             </button>
-          ))}
-          <input
-            type="range"
-            min={0}
-            max={3}
-            step={0.01}
-            value={Math.log10(speed)}
-            onChange={(e) => setClock(clockNow(clock.current), 10 ** Number(e.target.value))}
-            aria-label="Custom speed"
-          />
+            <button
+              type="button"
+              onClick={() => {
+                // Today's Central time of day, placed on January 6 (noon onward) or January 7 (morning).
+                const c = new Date(Date.now() - 6 * HOUR);
+                const h = c.getUTCHours();
+                setClock(
+                  central(year, h >= 12 ? 6 : 7, h, c.getUTCMinutes(), c.getUTCSeconds()),
+                  1,
+                );
+                follow();
+              }}
+            >
+              Simulate Tracker Right Now
+            </button>
+            <small>Choose any time</small>
+            <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Date">
+              <option value={6}>January 6</option>
+              <option value={7}>January 7</option>
+            </select>
+            <input
+              type="time"
+              step={1}
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              aria-label="Time"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const [h = 18, m = 0, sec = 0] = (time || "18:00").split(":").map(Number);
+                setClock(central(year, day, h, m, sec), clock.current.speed);
+                follow();
+              }}
+            >
+              Set Tracker Date &amp; Time
+            </button>
+            <small>
+              Speed: <span data-testid="speed-text">{Math.round(speed)}x</span>
+            </small>
+            {SPEEDS.map((s) => (
+              <button
+                type="button"
+                key={s}
+                onClick={() => setClock(clockNow(clock.current), s)}
+              >
+                {s}x
+              </button>
+            ))}
+            <input
+              type="range"
+              min={0}
+              max={3}
+              step={0.01}
+              value={Math.log10(speed)}
+              onChange={(e) => setClock(clockNow(clock.current), 10 ** Number(e.target.value))}
+              aria-label="Custom speed"
+            />
+            </>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void unlock();
+              }}
+            >
+              <small>Admin passcode for simulation</small>
+              <input
+                type="password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                aria-label="Admin passcode"
+                autoComplete="current-password"
+              />
+              <button type="submit" disabled={checking || !passcode}>
+                {checking ? "Checking..." : "Unlock"}
+              </button>
+              {passError && <div role="alert">{passError}</div>}
+            </form>
+          )}
           <button type="button" onClick={() => setSettingsOpen(false)}>
             Done
           </button>
@@ -273,20 +321,20 @@ export function Tracker() {
 
       <div id="panel" className="box">
         <div>
-          <small>Last seen</small>
-          <span data-testid="last">{hud.last}</span>
+          <small style={LABEL_FONT}>Last seen</small>
+          <span data-testid="last" style={VALUE_FONT}>{hud.last}</span>
         </div>
         <div>
-          <small>Next stop</small>
-          <span data-testid="next">{hud.next}</span>
+          <small style={LABEL_FONT}>Next stop</small>
+          <span data-testid="next" style={VALUE_FONT}>{hud.next}</span>
         </div>
         <div>
-          <small>Cities visited</small>
-          <span data-testid="count">{hud.count}</span>
+          <small style={LABEL_FONT}>Cities visited</small>
+          <span data-testid="count" style={VALUE_FONT}>{hud.count}</span>
         </div>
         <div>
-          <small>Gifts carried</small>
-          <span data-testid="gifts">{hud.gifts}</span>
+          <small style={LABEL_FONT}>Gifts carried</small>
+          <span data-testid="gifts" style={VALUE_FONT}>{hud.gifts}</span>
           <br />
           Gold · Frankincense · Myrrh
         </div>
