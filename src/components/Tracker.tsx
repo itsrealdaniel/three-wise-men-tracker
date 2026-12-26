@@ -17,8 +17,6 @@ import { checkAdminPasscode } from "@/lib/admin.functions";
 
 const ORIGIN: [number, number] = [STOPS[0]?.[1] ?? 32.54, STOPS[0]?.[2] ?? 44.42];
 const SPEEDS = [1, 10, 60, 300];
-// How much sooner the Wise Men set off than the time in the journey file.
-const START_EARLIER = 1.25 * HOUR;
 const TITLE = "Three Wise Men Tracker";
 
 // An orange present with a red ribbon and bow.
@@ -193,7 +191,7 @@ const CSS = `
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
 export function Tracker() {
   const [year] = useState(() => journeyYear(Date.now()));
-  const start = journeyStart(year) - START_EARLIER;
+  const start = journeyStart(year);
 
   const clock = useRef<Clock>({
     simulated: false,
