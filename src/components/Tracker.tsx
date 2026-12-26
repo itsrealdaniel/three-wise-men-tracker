@@ -115,7 +115,24 @@ export function Tracker() {
       // Storage can be blocked; the choice then lasts until reload.
     }
   };
-  const [homeStop, setHomeStop] = useState<number | null>(null);
+  // Only the stop number is saved, never the visitor's coordinates.
+  const [homeStop, setHomeStop] = useState<number | null>(() => {
+    try {
+      const saved = Number(localStorage.getItem("homeStop"));
+      return Number.isInteger(saved) && saved >= 1 && saved <= LEGS ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const saveHomeStop = (stop: number | null) => {
+    setHomeStop(stop);
+    try {
+      if (stop === null) localStorage.removeItem("homeStop");
+      else localStorage.setItem("homeStop", String(stop));
+    } catch {
+      // Storage can be blocked; the choice then lasts until reload.
+    }
+  };
   const [locating, setLocating] = useState(false);
   const [locationFailed, setLocationFailed] = useState(false);
   const [hud, setHud] = useState({
@@ -284,7 +301,7 @@ export function Tracker() {
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        setHomeStop(nearestStop(coords.latitude, coords.longitude));
+        saveHomeStop(nearestStop(coords.latitude, coords.longitude));
         setLocating(false);
       },
       () => {
@@ -338,6 +355,11 @@ export function Tracker() {
             />{" "}
             {t.streamer}
           </label>
+          {homeStop !== null && (
+            <button type="button" onClick={() => saveHomeStop(null)}>
+              {t.forget}
+            </button>
+          )}
           {isAdmin ? (
             <>
             <small>{t.timeChanger}</small>
@@ -481,26 +503,30 @@ export function Tracker() {
                 </div>
               </div>
             )}
-            <button type="button" onClick={findHome} disabled={locating}>
-              {locating ? t.locating : t.findHome}
-            </button>
-            <select
-              value={homeStop ?? ""}
-              onChange={(e) => {
-                setHomeStop(Number(e.target.value));
-                setLocationFailed(false);
-              }}
-              aria-label={t.chooseCity}
-            >
-              <option value="" disabled>
-                {t.chooseCity}
-              </option>
-              {STOPS.slice(1).map((s, i) => (
-                <option key={i} value={i + 1}>
-                  {placeName(s[0], lang)}
-                </option>
-              ))}
-            </select>
+            {homeStop === null && (
+              <>
+                <button type="button" onClick={findHome} disabled={locating}>
+                  {locating ? t.locating : t.findHome}
+                </button>
+                <select
+                  value={homeStop ?? ""}
+                  onChange={(e) => {
+                    saveHomeStop(Number(e.target.value));
+                    setLocationFailed(false);
+                  }}
+                  aria-label={t.chooseCity}
+                >
+                  <option value="" disabled>
+                    {t.chooseCity}
+                  </option>
+                  {STOPS.slice(1).map((s, i) => (
+                    <option key={i} value={i + 1}>
+                      {placeName(s[0], lang)}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             {locationFailed && <div role="alert">{t.noLocation}</div>}
             </>
           )}
