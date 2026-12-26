@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Map as LeafletMap, Marker, Polyline } from "leaflet";
+import type { Map as LeafletMap, Marker, Polyline, TileLayer } from "leaflet";
 import kingsIcon from "@/assets/three-wise-men.png.asset.json";
 import {
   central,
@@ -10,6 +10,7 @@ import {
   journeyYear,
   LEGS,
 } from "@/lib/journey";
+import { LANG_NAMES, TEXT, type Lang } from "@/lib/i18n";
 import { STOPS } from "@/lib/stops";
 import { checkAdminPasscode } from "@/lib/admin.functions";
 
@@ -57,13 +58,27 @@ export function Tracker() {
   const kingsRef = useRef<Marker | null>(null);
   const trailRef = useRef<Polyline | null>(null);
 
+  const [lang, setLang] = useState<Lang>(() => {
+    try {
+      const saved = localStorage.getItem("lang");
+      if (saved === "en" || saved === "es") return saved;
+    } catch {
+      // Storage can be blocked; fall back to the browser language.
+    }
+    return navigator.language.startsWith("es") ? "es" : "en";
+  });
+  const t = TEXT[lang];
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const tilesRef = useRef<TileLayer | null>(null);
+
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [day, setDay] = useState(6);
   const [time, setTime] = useState("18:00:00");
   const [speed, setSpeed] = useState(1);
   const [isAdmin, setIsAdmin] = useState(false);
   const [passcode, setPasscode] = useState("");
-  const [passError, setPassError] = useState("");
+  const [passError, setPassError] = useState<"" | "wrong" | "failed">("");
   const [checking, setChecking] = useState(false);
   const [hud, setHud] = useState({
     simClock: "",
@@ -93,10 +108,10 @@ export function Tracker() {
     void import("leaflet").then(({ default: L }) => {
       if (cancelled || !mapEl.current) return;
       map = L.map(mapEl.current, { zoomControl: false }).setView(ORIGIN, 5);
-      L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&hl=en&x={x}&y={y}&z={z}", {
+      tilesRef.current = L.tileLayer(`https://mt{s}.google.com/vt/lyrs=y&hl=${TEXT[langRef.current].mapLang}&x={x}&y={y}&z={z}`, {
         subdomains: "0123",
         maxZoom: 19,
-        attribution: "Map data © Google",
+        attribution: TEXT[langRef.current].mapData,
       }).addTo(map);
       trailRef.current = L.polyline([], { color: "#ffd34d", weight: 3 }).addTo(map);
       kingsRef.current = L.marker(ORIGIN, {
@@ -126,8 +141,29 @@ export function Tracker() {
       mapRef.current = null;
       kingsRef.current = null;
       trailRef.current = null;
+      tilesRef.current = null;
     };
   }, []);
+
+  // Update the parts React doesn't render: saved choice, page text and map labels.
+  useEffect(() => {
+    try {
+      localStorage.setItem("lang", lang);
+    } catch {
+      // Storage can be blocked; the choice then lasts until reload.
+    }
+    const text = TEXT[lang];
+    document.documentElement.lang = lang;
+    document.title = text.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", text.description);
+    const tiles = tilesRef.current;
+    if (tiles) {
+      mapRef.current?.attributionControl.removeAttribution(TEXT[lang === "en" ? "es" : "en"].mapData);
+      mapRef.current?.attributionControl.addAttribution(text.mapData);
+      tiles.options.attribution = text.mapData;
+      tiles.setUrl(`https://mt{s}.google.com/vt/lyrs=y&hl=${text.mapLang}&x={x}&y={y}&z={z}`);
+    }
+  }, [lang]);
 
   useEffect(() => {
     let raf = 0;
@@ -148,10 +184,11 @@ export function Tracker() {
       ]);
       if (c.following && !c.zooming) mapRef.current?.panTo(j.position, { animate: false });
 
+      const text = TEXT[langRef.current];
       setHud({
         simClock:
-          (c.simulated ? "Simulated: " : "Live: ") +
-          new Date(target).toLocaleString("en-US", {
+          (c.simulated ? text.simulatedPrefix : text.livePrefix) +
+          new Date(target).toLocaleString(text.locale, {
             timeZone: "America/Chicago",
             month: "long",
             day: "numeric",
@@ -160,21 +197,17 @@ export function Tracker() {
             second: "2-digit",
           }),
         status:
-          (c.simulated ? "SIMULATED · " : "") +
-          (j.before
-            ? "Orthodox Christmas journey begins in"
-            : j.done
-              ? "The Wise Men are home in Babylon!"
-              : "Following the star · time left"),
-        clock: j.done ? "Merry Orthodox Christmas!" : formatDuration(j.countdown),
+          (c.simulated ? text.simulatedTag : "") +
+          (j.before ? text.begins : j.done ? text.home : text.following),
+        clock: j.done ? text.merry : formatDuration(j.countdown),
         last: j.lastSeen,
         next: j.done
-          ? "Journey complete"
+          ? text.complete
           : j.before
             ? j.nextStop
-            : j.nextStop + " in " + formatDuration(j.nextStopIn),
-        count: j.reached + " of " + LEGS,
-        gifts: j.gifts.toLocaleString("en-US"),
+            : text.nextIn(j.nextStop, formatDuration(j.nextStopIn)),
+        count: text.countOf(j.reached, LEGS),
+        gifts: j.gifts.toLocaleString(text.locale),
       });
       raf = requestAnimationFrame(tick);
     };
@@ -193,9 +226,9 @@ export function Tracker() {
       const { ok } = await checkAdminPasscode({ data: passcode });
       setIsAdmin(ok);
       if (ok) setPasscode("");
-      else setPassError("That passcode didn't work.");
+      else setPassError("wrong");
     } catch {
-      setPassError("Couldn't check the passcode. Try again.");
+      setPassError("failed");
     } finally {
       setChecking(false);
     }
@@ -206,7 +239,18 @@ export function Tracker() {
       <div id="map" ref={mapEl} />
 
       <div id="top" className="box">
-        <h1 style={TITLE_FONT}>⭐ Three Wise Men Tracker ⭐</h1>
+        <h1 style={TITLE_FONT}>⭐ {t.title} ⭐</h1>
+        <select
+          value={lang}
+          onChange={(e) => setLang(e.target.value as Lang)}
+          aria-label={t.language}
+        >
+          {Object.entries(LANG_NAMES).map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </select>
         <div data-testid="status" style={COUNTDOWN_FONT}>{hud.status}</div>
         <div
           id="clock"
@@ -216,10 +260,10 @@ export function Tracker() {
           {hud.clock}
         </div>
         <button type="button" style={COUNTDOWN_FONT} onClick={follow}>
-          Follow the Wise Men
+          {t.follow}
         </button>{" "}
         <button type="button" style={COUNTDOWN_FONT} onClick={() => setSettingsOpen((open) => !open)}>
-          ⚙️ Settings
+          ⚙️ {t.settings}
         </button>
       </div>
 
@@ -227,7 +271,7 @@ export function Tracker() {
         <div id="settings" className="box">
           {isAdmin ? (
             <>
-            <small>Time changer (Central Time)</small>
+            <small>{t.timeChanger}</small>
             <div data-testid="sim-clock">{hud.simClock}</div>
             <button
               type="button"
@@ -236,7 +280,7 @@ export function Tracker() {
                 follow();
               }}
             >
-              Live Real Clock
+              {t.liveClock}
             </button>
             <button
               type="button"
@@ -251,19 +295,19 @@ export function Tracker() {
                 follow();
               }}
             >
-              Simulate Tracker Right Now
+              {t.simulateNow}
             </button>
-            <small>Choose any time</small>
-            <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Date">
-              <option value={6}>January 6</option>
-              <option value={7}>January 7</option>
+            <small>{t.chooseTime}</small>
+            <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label={t.date}>
+              <option value={6}>{t.jan6}</option>
+              <option value={7}>{t.jan7}</option>
             </select>
             <input
               type="time"
               step={1}
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              aria-label="Time"
+              aria-label={t.time}
             />
             <button
               type="button"
@@ -273,10 +317,10 @@ export function Tracker() {
                 follow();
               }}
             >
-              Set Tracker Date &amp; Time
+              {t.setTime}
             </button>
             <small>
-              Speed: <span data-testid="speed-text">{Math.round(speed)}x</span>
+              {t.speed}: <span data-testid="speed-text">{Math.round(speed)}x</span>
             </small>
             {SPEEDS.map((s) => (
               <button
@@ -294,7 +338,7 @@ export function Tracker() {
               step={0.01}
               value={Math.log10(speed)}
               onChange={(e) => setClock(clockNow(clock.current), 10 ** Number(e.target.value))}
-              aria-label="Custom speed"
+              aria-label={t.customSpeed}
             />
             </>
           ) : (
@@ -304,44 +348,44 @@ export function Tracker() {
                 void unlock();
               }}
             >
-              <small>Admin passcode for simulation</small>
+              <small>{t.passLabel}</small>
               <input
                 type="password"
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
-                aria-label="Admin passcode"
+                aria-label={t.passAria}
                 autoComplete="current-password"
               />
               <button type="submit" disabled={checking || !passcode}>
-                {checking ? "Checking..." : "Unlock"}
+                {checking ? t.checking : t.unlock}
               </button>
-              {passError && <div role="alert">{passError}</div>}
+              {passError && <div role="alert">{t[passError]}</div>}
             </form>
           )}
           <button type="button" onClick={() => setSettingsOpen(false)}>
-            Done
+            {t.done}
           </button>
         </div>
       )}
 
       <div id="panel" className="box">
         <div>
-          <small style={LABEL_FONT}>Last seen</small>
+          <small style={LABEL_FONT}>{t.lastSeen}</small>
           <span data-testid="last" style={VALUE_FONT}>{hud.last}</span>
         </div>
         <div>
-          <small style={LABEL_FONT}>Next stop</small>
+          <small style={LABEL_FONT}>{t.nextStop}</small>
           <span data-testid="next" style={VALUE_FONT}>{hud.next}</span>
         </div>
         <div>
-          <small style={LABEL_FONT}>Cities visited</small>
+          <small style={LABEL_FONT}>{t.visited}</small>
           <span data-testid="count" style={VALUE_FONT}>{hud.count}</span>
         </div>
         <div>
-          <small style={LABEL_FONT}>Gifts carried</small>
+          <small style={LABEL_FONT}>{t.gifts}</small>
           <span data-testid="gifts" style={VALUE_FONT}>{hud.gifts}</span>
           <br />
-          Gold · Frankincense · Myrrh
+          {t.giftList}
         </div>
         <div id="credit">
           <a
@@ -349,7 +393,7 @@ export function Tracker() {
             target="_blank"
             rel="noopener"
           >
-            Three wise men icons created by Iconfromus - Flaticon
+            {t.credit}
           </a>
         </div>
       </div>
