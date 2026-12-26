@@ -479,7 +479,7 @@ export function Tracker() {
           <small style={LABEL_FONT}>{t.gifts}</small>
           <span data-testid="gifts" style={VALUE_FONT}>{hud.gifts}</span>
           <br />
-          {t.giftList}
+          <span style={COUNTDOWN_FONT}>{t.giftList}</span>
         </div>
         <div>
           <small style={LABEL_FONT}>{t.homeTitle}</small>
@@ -537,6 +537,7 @@ export function Tracker() {
         <div id="credit">
           <a
             href="https://www.flaticon.com/free-icons/three-wise-men"
+            style={COUNTDOWN_FONT}
             target="_blank"
             rel="noopener"
           >
