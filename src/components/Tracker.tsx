@@ -97,10 +97,9 @@ const CSS = `
 .tracker #map { position: absolute; inset: 0; background: #8ee0dc; }
 .tracker button { cursor: pointer; font-family: 'Google Sans', sans-serif; }
 .tracker button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
-#ww-top { position: absolute; z-index: 1000; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 20px) 90px 16px; text-align: center; pointer-events: none; background: linear-gradient(rgba(0,0,0,.18), transparent); }
-#ww-top h1 { margin: 0; color: #fff; opacity: .9; font-size: clamp(22px, 3.2vw, 42px); text-shadow: 0 2px 4px rgba(0,0,0,.25); }
+#ww-top { position: absolute; z-index: 1000; top: 0; left: 0; right: 0; text-align: center; pointer-events: none; }
 .ww-timer { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 16px); right: 16px; padding: 8px 10px 10px; border-radius: 20px; background: #0f8a43; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
-.ww-timer small { display: block; font-size: 13px; font-family: 'Google Sans', sans-serif; }
+.ww-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ww-units { display: flex; }
 .ww-units > div { min-width: 76px; padding: 0 8px; }
 .ww-units > div + div { border-left: 1px solid rgba(255,255,255,.3); }
@@ -110,7 +109,7 @@ const CSS = `
 .ww-round { position: absolute; z-index: 1001; width: 58px; height: 58px; border: 0; border-radius: 50%; display: grid; place-items: center; }
 .ww-round svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.5; }
 .ww-menu { top: calc(env(safe-area-inset-top, 0px) + 20px); left: 4.8vw; background: #1a73e8; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #1356b0; }
-.ww-full { top: 160px; right: 28px; width: 70px; height: 70px; background: #7b2fbe; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #5b1f91; }
+.ww-full { top: calc(env(safe-area-inset-top, 0px) + 122px); right: 28px; width: 70px; height: 70px; background: #7b2fbe; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #5b1f91; }
 .ww-zoom { position: absolute; z-index: 1000; right: 20px; top: 45%; display: flex; flex-direction: column; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
 .ww-zoom button { width: 50px; height: 50px; border: 0; background: none; color: #666; font-size: 32px; line-height: 1; }
 #ww-panel { position: absolute; z-index: 1000; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); display: flex; justify-content: center; align-items: flex-end; gap: clamp(12px, 3vw, 56px); padding: 0 12px; pointer-events: none; }
@@ -126,18 +125,12 @@ const CSS = `
 #ww-drawer > div { margin-bottom: 12px; }
 #ww-drawer small { display: block; }
 .tracker #settings { position: absolute; z-index: 1003; top: calc(env(safe-area-inset-top, 0px) + 92px); left: 16px; right: auto; bottom: auto; width: min(320px, calc(100% - 32px)); max-height: calc(100% - 110px); overflow: auto; box-sizing: border-box; padding: 16px; border-radius: 12px; background: #fff; color: #222; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
-@media (max-width: 1150px) {
-  .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 96px); }
-  .ww-full { top: 16px; }
-}
 @media (max-width: 720px) {
-  .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 128px); }
-  .ww-full { top: 20px; right: 16px; width: 52px; height: 52px; }
-  #ww-top { padding-left: 8px; padding-right: 8px; }
-  #ww-top h1 { margin-top: 62px; }
+  .ww-full { top: calc(env(safe-area-inset-top, 0px) + 110px); right: 16px; width: 52px; height: 52px; }
   .tracker #settings { z-index: 1003; }
-  .ww-units > div { min-width: 64px; padding: 0 6px; }
-  .ww-units strong { font-size: 32px; }
+  .ww-units > div { min-width: 46px; padding: 0 4px; }
+  .ww-units strong { font-size: 28px; }
+  .ww-units span { font-size: 11px; }
   #ww-panel { flex-direction: column; align-items: center; gap: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
   .ww-explore { margin: 0; }
   .ww-card { width: 100%; max-width: 360px; min-height: 0; }
@@ -453,9 +446,10 @@ export function Tracker() {
       <style>{CSS}</style>
 
       <header id="ww-top">
-        <h1 style={TITLE_FONT}>{TITLE}</h1>
         <div className="ww-timer">
-          <small data-testid="status">{hud.status}</small>
+          <span className="ww-hidden" data-testid="status">
+            {hud.status}
+          </span>
           {hud.done ? (
             <span className="ww-merry" data-testid="clock">
               {hud.clock}
