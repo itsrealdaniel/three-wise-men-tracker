@@ -18,6 +18,7 @@ const SPEEDS = [1, 10, 60, 300];
 
 const LABEL_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 700 };
 const VALUE_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 400 };
+const COUNTDOWN_FONT = { fontFamily: "'Inter', sans-serif" };
 const TITLE_FONT = { fontFamily: "'Lobster', cursive", fontWeight: 400 };
 
 type Clock = {
@@ -206,8 +207,12 @@ export function Tracker() {
 
       <div id="top" className="box">
         <h1 style={TITLE_FONT}>⭐ Three Wise Men Tracker ⭐</h1>
-        <div data-testid="status">{hud.status}</div>
-        <div id="clock" data-testid="clock">
+        <div data-testid="status" style={COUNTDOWN_FONT}>{hud.status}</div>
+        <div
+          id="clock"
+          data-testid="clock"
+          style={{ ...COUNTDOWN_FONT, fontVariantNumeric: "tabular-nums" }}
+        >
           {hud.clock}
         </div>
         <button type="button" onClick={follow}>
