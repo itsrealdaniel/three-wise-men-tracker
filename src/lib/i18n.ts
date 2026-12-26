@@ -93,3 +93,69 @@ const es: typeof en = {
 export const TEXT = { en, es };
 export type Lang = keyof typeof TEXT;
 export const LANG_NAMES: Record<Lang, string> = { en: "English", es: "Español" };
+
+// Only names that differ in Spanish are listed; the rest are shown as written in stops.ts.
+const ES_CITIES: Record<string, string> = {
+  Babylon: "Babilonia",
+  Seville: "Sevilla",
+  "Ciudad de México": "Ciudad de México",
+  "Belize City": "Ciudad de Belice",
+  Belmopan: "Belmopán",
+  "Panama City": "Ciudad de Panamá",
+  "São Filipe": "São Filipe",
+  "Saint-Louis": "San Luis",
+  Bissau: "Bisáu",
+  Freetown: "Freetown",
+  Abidjan: "Abiyán",
+  Yamoussoukro: "Yamusukro",
+  "Porto-Novo": "Porto Novo",
+  Timbuktu: "Tombuctú",
+  Nouakchott: "Nuakchot",
+  Tamanrasset: "Tamanrasset",
+  Tripoli: "Trípoli",
+  "Sabhā": "Sebha",
+  "Al-Jawf": "Al Yauf",
+  Benghazi: "Bengasi",
+  Alexandria: "Alejandría",
+  Cairo: "El Cairo",
+  Luxor: "Lúxor",
+  Jerusalem: "Jerusalén",
+  Amman: "Amán",
+  Damascus: "Damasco",
+  Aleppo: "Alepo",
+  Erbil: "Erbil",
+  Baghdad: "Bagdad",
+  Basrah: "Basora",
+  "Kuwait City": "Ciudad de Kuwait",
+  Riyadh: "Riad",
+};
+
+const ES_COUNTRIES: Record<string, string> = {
+  Iraq: "Irak",
+  Spain: "España",
+  Mexico: "México",
+  Belize: "Belice",
+  Panama: "Panamá",
+  "Cabo Verde": "Cabo Verde",
+  "The Gambia": "Gambia",
+  "Guinea-Bissau": "Guinea-Bisáu",
+  "Sierra Leone": "Sierra Leona",
+  "Côte d’Ivoire": "Costa de Marfil",
+  Benin: "Benín",
+  Mali: "Malí",
+  Algeria: "Argelia",
+  Libya: "Libia",
+  Egypt: "Egipto",
+  Jordan: "Jordania",
+  Syria: "Siria",
+  Lebanon: "Líbano",
+  "Saudi Arabia": "Arabia Saudí",
+};
+
+/** A stop name from stops.ts ("City, Country") in the chosen language. */
+export function placeName(name: string, lang: Lang): string {
+  if (lang !== "es") return name;
+  const [city = "", country] = name.split(", ");
+  const translated = ES_CITIES[city] ?? city;
+  return country ? `${translated}, ${ES_COUNTRIES[country] ?? country}` : translated;
+}
