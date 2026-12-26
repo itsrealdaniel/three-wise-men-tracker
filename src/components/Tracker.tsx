@@ -3,6 +3,7 @@ import type { Map as LeafletMap, Marker, Polyline, TileLayer } from "leaflet";
 import kingsIcon from "@/assets/three-wise-men.png.asset.json";
 import {
   central,
+  DURATION,
   formatDuration,
   HOUR,
   journeyAt,
@@ -37,6 +38,23 @@ type Clock = {
 
 const clockNow = (c: Clock) =>
   c.simulated ? c.virtualBase + (Date.now() - c.realBase) * c.speed : Date.now();
+
+// The stop (after the start) closest to a point; good enough for picking a city.
+function nearestStop(lat: number, lon: number): number {
+  let best = 1;
+  let bestDistance = Infinity;
+  for (let i = 1; i <= LEGS; i++) {
+    const stop = STOPS[i];
+    if (!stop) continue;
+    const dLon = ((((stop[2] - lon) % 360) + 540) % 360) - 180;
+    const distance = Math.hypot(stop[1] - lat, dLon * Math.cos((lat * Math.PI) / 180));
+    if (distance < bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
 export function Tracker() {
@@ -82,7 +100,26 @@ export function Tracker() {
   const [passcode, setPasscode] = useState("");
   const [passError, setPassError] = useState<"" | "wrong" | "failed">("");
   const [checking, setChecking] = useState(false);
+  const [streamer, setStreamer] = useState(() => {
+    try {
+      return localStorage.getItem("streamer") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleStreamer = (on: boolean) => {
+    setStreamer(on);
+    try {
+      localStorage.setItem("streamer", on ? "1" : "0");
+    } catch {
+      // Storage can be blocked; the choice then lasts until reload.
+    }
+  };
+  const [homeStop, setHomeStop] = useState<number | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationFailed, setLocationFailed] = useState(false);
   const [hud, setHud] = useState({
+    now: 0,
     simClock: "",
     status: "",
     clock: "",
@@ -188,6 +225,7 @@ export function Tracker() {
 
       const text = TEXT[langRef.current];
       setHud({
+        now: target,
         simClock:
           (c.simulated ? text.simulatedPrefix : text.livePrefix) +
           new Date(target).toLocaleString(text.locale, {
@@ -236,6 +274,28 @@ export function Tracker() {
     }
   };
 
+  // The location stays in the browser; it is only used to pick the closest stop.
+  const findHome = () => {
+    setLocationFailed(false);
+    if (!navigator.geolocation) {
+      setLocationFailed(true);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setHomeStop(nearestStop(coords.latitude, coords.longitude));
+        setLocating(false);
+      },
+      () => {
+        setLocationFailed(true);
+        setLocating(false);
+      },
+      { timeout: 10000 },
+    );
+  };
+  const homeArrival = homeStop === null ? 0 : start + (homeStop * DURATION) / LEGS;
+
   return (
     <div className="tracker">
       <div id="map" ref={mapEl} />
@@ -269,6 +329,14 @@ export function Tracker() {
                 </option>
               ))}
             </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={streamer}
+              onChange={(e) => toggleStreamer(e.target.checked)}
+            />{" "}
+            {t.streamer}
           </label>
           {isAdmin ? (
             <>
@@ -387,6 +455,55 @@ export function Tracker() {
           <span data-testid="gifts" style={VALUE_FONT}>{hud.gifts}</span>
           <br />
           {t.giftList}
+        </div>
+        <div>
+          <small style={LABEL_FONT}>{t.homeTitle}</small>
+          {streamer ? (
+            <div style={VALUE_FONT}>{t.hidden}</div>
+          ) : (
+            <>
+            {homeStop !== null && (
+              <div style={VALUE_FONT} data-testid="home">
+                <div>
+                  {hud.now < homeArrival ? t.arrives : t.arrived}:{" "}
+                  {new Date(homeArrival).toLocaleString(t.locale, {
+                    month: "long",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </div>
+                {hud.now < homeArrival && (
+                  <div>{formatDuration(homeArrival - hud.now).replace("d ", `${t.dayUnit} `)}</div>
+                )}
+                <div>
+                  {t.nearest}: {placeName(STOPS[homeStop]?.[0] ?? "", lang)}
+                </div>
+              </div>
+            )}
+            <button type="button" onClick={findHome} disabled={locating}>
+              {locating ? t.locating : t.findHome}
+            </button>
+            <select
+              value={homeStop ?? ""}
+              onChange={(e) => {
+                setHomeStop(Number(e.target.value));
+                setLocationFailed(false);
+              }}
+              aria-label={t.chooseCity}
+            >
+              <option value="" disabled>
+                {t.chooseCity}
+              </option>
+              {STOPS.slice(1).map((s, i) => (
+                <option key={i} value={i + 1}>
+                  {placeName(s[0], lang)}
+                </option>
+              ))}
+            </select>
+            {locationFailed && <div role="alert">{t.noLocation}</div>}
+            </>
+          )}
         </div>
         <div id="credit">
           <a
