@@ -519,6 +519,12 @@ const enGB: typeof en = {
   mapLang: "en-GB",
   jan6: "6 January",
   jan7: "7 January",
+  merry: "Happy Orthodox Christmas!",
+  timeChanger: "Time changer (US Central Time)",
+  nearest: "Nearest stop",
+  arrived: "They passed by",
+  complete: "Journey completed",
+  gifts: "Presents carried",
 };
 
 export const TEXT = { en, "en-GB": enGB, es, fr, de, it, pt, el, ro, ru };
