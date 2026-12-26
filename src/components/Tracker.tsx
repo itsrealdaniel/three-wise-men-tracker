@@ -70,6 +70,17 @@ function nearestStop(lat: number, lon: number): number {
   return best;
 }
 
+// "will arrive in 1 and ½ hours", counted up to the next half hour.
+function arrivalMessage(left: number): string {
+  if (left <= 0) return "Three Wise Men have arrived";
+  const halfHour = 30 * 60 * 1000;
+  if (left <= halfHour) return "Three Wise Men will arrive soon";
+  const halves = Math.ceil(left / halfHour);
+  const hours = Math.floor(halves / 2);
+  const amount = halves % 2 ? `${hours} and ½ hours` : hours === 1 ? "1 hour" : `${hours} hours`;
+  return `Three Wise Men will arrive in ${amount}`;
+}
+
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
 function centerOn(map: LeafletMap, marker: Marker) {
   const icon = marker.getElement()?.getBoundingClientRect();
@@ -150,6 +161,12 @@ const CSS = `
 @media (max-width: 1150px) {
   .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 92px); }
   .tracker button.ww-full { top: calc(env(safe-area-inset-top, 0px) + 190px); }
+}
+.ww-arrival { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.3); font-size: 14px; }
+.ww-arrival strong { margin-bottom: 4px; }
+.ww-arrival span { display: block; }
+@media (max-width: 720px) {
+  #ww-drawer { bottom: 360px; max-height: calc(100% - 460px); }
 }
 `;
 
@@ -655,6 +672,35 @@ export function Tracker() {
               <small style={LABEL_FONT}>{t.lastSeen}</small>
               <span data-testid="last">📍 {hud.last}</span>
             </div>
+          </div>
+          <div className="ww-arrival">
+            <small style={LABEL_FONT}>Arrival</small>
+            {streamer ? (
+              <span>{t.hidden}</span>
+            ) : homeStop === null ? (
+              <button type="button" onClick={() => setExploreOpen(true)}>
+                {t.chooseCity}
+              </button>
+            ) : (
+              hud.now > 0 && (
+                <>
+                  <strong>
+                    {new Date(homeArrival).toLocaleString(t.locale, {
+                      month: "long",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </strong>
+                  {/* The sentence starts a day ahead; before that the date says enough. */}
+                  {homeArrival - hud.now <= 24 * HOUR && (
+                    <span data-testid="arrival-message">
+                      {arrivalMessage(homeArrival - hud.now)}
+                    </span>
+                  )}
+                </>
+              )
+            )}
           </div>
         </section>
 
