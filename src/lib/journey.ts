@@ -13,9 +13,9 @@ export function journeyYear(now: number): number {
   return now > Date.UTC(year, 0, 8) ? year + 1 : year;
 }
 
-/** January 6, 7:00 PM in Spain (UTC+1 in winter). */
+/** January 6, 12:00 AM (midnight) in Spain (UTC+1 in winter). */
 export function journeyStart(year: number): number {
-  return Date.UTC(year, 0, 6, 18);
+  return Date.UTC(year, 0, 5, 23);
 }
 
 /** A moment in January of the journey year, in Spanish time. */
