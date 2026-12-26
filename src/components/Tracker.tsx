@@ -170,6 +170,15 @@ function useCityGallery(city: string, open: boolean) {
   return found && found.city === city ? found.photos : null;
 }
 
+// The picture card switches to a city 3 minutes before the Wise Men get there, then stays
+// on it until it is nearly time for the next one. There is no card before the first city.
+const CARD_LEAD = 3 * 60 * 1000;
+function cardFor(j: ReturnType<typeof journeyAt>): string {
+  if (j.before) return "";
+  if (!j.done && j.nextStopIn <= CARD_LEAD) return STOPS[j.index + 1]?.[0] ?? "";
+  return j.index > 0 ? (STOPS[j.index]?.[0] ?? "") : "";
+}
+
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
 function centerOn(map: LeafletMap, marker: Marker) {
   const icon = marker.getElement()?.getBoundingClientRect();
@@ -375,7 +384,7 @@ export function Tracker() {
     next: "",
     count: "",
     gifts: "0",
-    city: "",
+    card: "",
     distance: "0",
     left: 0,
     done: false,
@@ -523,7 +532,7 @@ export function Tracker() {
             : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn).replace("d ", `${text.dayUnit} `)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
-        city: STOPS[j.index]?.[0] ?? "",
+        card: cardFor(j),
         distance: Math.round(
           (DISTANCE_TO[j.index] ?? 0) +
             km([STOPS[j.index]?.[1] ?? j.position[0], STOPS[j.index]?.[2] ?? j.position[1]], j.position),
@@ -577,15 +586,17 @@ export function Tracker() {
       { timeout: 10000 },
     );
   };
-  const photo = useCityPhoto(hud.city);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const gallery = useCityGallery(hud.city, galleryOpen);
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.();
   };
   const homeArrival = homeStop === null ? 0 : start + (homeStop * DURATION) / LEGS;
 
+  // The picture card follows the route: see cardFor.
+  const cardCity = hud.card;
+  const photo = useCityPhoto(cardCity);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const gallery = useCityGallery(cardCity, galleryOpen);
   // Arrived at the chosen city, or the whole journey is over. Streamer mode keeps the city private.
   const arrived =
     hud.done || (!streamer && homeStop !== null && hud.now > 0 && hud.now >= homeArrival);
@@ -774,7 +785,7 @@ export function Tracker() {
         </div>
       )}
 
-      <div id="ww-panel" className={galleryOpen ? "ww-raised" : undefined}>
+      <div id="ww-panel" className={galleryOpen && cardCity ? "ww-raised" : undefined}>
         <button
           type="button"
           className="ww-explore"
@@ -827,18 +838,18 @@ export function Tracker() {
           </div>
         </section>
 
-        {hud.city && (
+        {cardCity && (
           <figure className="ww-stack">
-            {photo && <img src={photo.src} alt={placeName(hud.city, lang)} />}
+            {photo && <img src={photo.src} alt={placeName(cardCity, lang)} />}
             <button
               type="button"
               className="ww-open"
               aria-expanded={galleryOpen}
-              aria-label={placeName(hud.city, lang)}
+              aria-label={placeName(cardCity, lang)}
               onClick={() => setGalleryOpen((open) => !open)}
             />
             <figcaption>
-              <span style={TITLE_FONT}>{placeName(hud.city, lang)}</span>
+              <span style={TITLE_FONT}>{placeName(cardCity, lang)}</span>
               {photo && (
                 <a href={photo.page} target="_blank" rel="noreferrer">
                   Wikipedia
@@ -850,7 +861,7 @@ export function Tracker() {
 
       </div>
 
-      {galleryOpen && hud.city && (
+      {galleryOpen && cardCity && (
         <div className="ww-gallery">
           <button type="button" className="ww-close" aria-label={t.done} onClick={() => setGalleryOpen(false)}>
             ×
@@ -860,7 +871,7 @@ export function Tracker() {
             {gallery?.length === 0 && <span>📷 —</span>}
             {gallery?.map((item) => (
               <a key={item.src} href={item.page} target="_blank" rel="noreferrer">
-                <img src={item.src} alt={placeName(hud.city, lang)} />
+                <img src={item.src} alt={placeName(cardCity, lang)} />
               </a>
             ))}
           </div>
