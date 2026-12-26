@@ -128,6 +128,48 @@ function useCityPhoto(city: string): CityPhoto | null {
   return found && found.city === city ? found.photo : null;
 }
 
+// More photos of a city from Wikimedia Commons, fetched only once the card is opened.
+function useCityGallery(city: string, open: boolean) {
+  const [found, setFound] = useState<{ city: string; photos: CityPhoto[] } | null>(null);
+  useEffect(() => {
+    if (!city || !open) return;
+    let current = true;
+    const query = new URLSearchParams({
+      action: "query",
+      format: "json",
+      origin: "*",
+      generator: "search",
+      gsrnamespace: "6",
+      gsrsearch: `${city} filetype:bitmap`,
+      gsrlimit: "12",
+      prop: "imageinfo",
+      iiprop: "url",
+      iiurlwidth: "320",
+    });
+    fetch(`https://commons.wikimedia.org/w/api.php?${query}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const pages = Object.values(data?.query?.pages ?? {}) as {
+          imageinfo?: { thumburl?: string; descriptionurl?: string }[];
+        }[];
+        const photos = pages.flatMap((entry) => {
+          const info = entry.imageinfo?.[0];
+          return info?.thumburl && info.descriptionurl
+            ? [{ src: info.thumburl, page: info.descriptionurl }]
+            : [];
+        });
+        if (current) setFound({ city, photos });
+      })
+      .catch(() => {
+        if (current) setFound({ city, photos: [] });
+      });
+    return () => {
+      current = false;
+    };
+  }, [city, open]);
+  return found && found.city === city ? found.photos : null;
+}
+
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
 function centerOn(map: LeafletMap, marker: Marker) {
   const icon = marker.getElement()?.getBoundingClientRect();
@@ -226,6 +268,18 @@ const CSS = `
 .ww-stack a { color: #fff; font-size: 12px; }
 @media (max-width: 1000px) {
   .ww-stack { display: none; }
+}
+.tracker button.ww-open { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.ww-stack figcaption { pointer-events: none; }
+.ww-stack a { pointer-events: auto; }
+#ww-panel.ww-raised { bottom: 150px; }
+.ww-gallery { position: absolute; z-index: 1001; left: 0; right: 0; bottom: 0; height: 150px; box-sizing: border-box; padding: 10px 10px calc(env(safe-area-inset-bottom, 0px) + 20px); background: #06182f; color: #fff; }
+.ww-gallery > div { display: flex; gap: 10px; height: 100%; overflow-x: auto; }
+.ww-gallery img { height: 100%; width: auto; border-radius: 8px; display: block; }
+.tracker button.ww-close { position: absolute; z-index: 1; top: 4px; right: 6px; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #06182f; font-size: 22px; line-height: 1; }
+@media (max-width: 1000px) {
+  .ww-gallery { display: none; }
+  #ww-panel.ww-raised { bottom: 18px; }
 }
 `;
 
@@ -524,6 +578,8 @@ export function Tracker() {
     );
   };
   const photo = useCityPhoto(hud.city);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const gallery = useCityGallery(hud.city, galleryOpen);
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.();
@@ -718,7 +774,7 @@ export function Tracker() {
         </div>
       )}
 
-      <div id="ww-panel">
+      <div id="ww-panel" className={galleryOpen ? "ww-raised" : undefined}>
         <button
           type="button"
           className="ww-explore"
@@ -774,6 +830,13 @@ export function Tracker() {
         {hud.city && (
           <figure className="ww-stack">
             {photo && <img src={photo.src} alt={placeName(hud.city, lang)} />}
+            <button
+              type="button"
+              className="ww-open"
+              aria-expanded={galleryOpen}
+              aria-label={placeName(hud.city, lang)}
+              onClick={() => setGalleryOpen((open) => !open)}
+            />
             <figcaption>
               <span style={TITLE_FONT}>{placeName(hud.city, lang)}</span>
               {photo && (
@@ -786,6 +849,23 @@ export function Tracker() {
         )}
 
       </div>
+
+      {galleryOpen && hud.city && (
+        <div className="ww-gallery">
+          <button type="button" className="ww-close" aria-label={t.done} onClick={() => setGalleryOpen(false)}>
+            ×
+          </button>
+          <div>
+            {gallery === null && <span>…</span>}
+            {gallery?.length === 0 && <span>📷 —</span>}
+            {gallery?.map((item) => (
+              <a key={item.src} href={item.page} target="_blank" rel="noreferrer">
+                <img src={item.src} alt={placeName(hud.city, lang)} />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div id="ww-drawer" hidden={!exploreOpen}>
         <div>
