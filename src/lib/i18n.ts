@@ -1,4 +1,5 @@
 const en = {
+  forget: "Forget my location",
   streamer: "Streamer mode",
   hidden: "Hidden in streamer mode",
   homeTitle: "Arrival at your house",
@@ -56,6 +57,7 @@ const en = {
 };
 
 const es: typeof en = {
+  forget: "Olvidar mi ubicación",
   streamer: "Modo streamer",
   hidden: "Oculto en modo streamer",
   homeTitle: "Llegada a tu casa",
@@ -113,6 +115,7 @@ const es: typeof en = {
 };
 
 const fr: typeof en = {
+  forget: "Oublier ma position",
   streamer: "Mode streamer",
   hidden: "Masqué en mode streamer",
   homeTitle: "Arrivée chez vous",
@@ -169,6 +172,7 @@ const fr: typeof en = {
 };
 
 const de: typeof en = {
+  forget: "Meinen Standort vergessen",
   streamer: "Streamer-Modus",
   hidden: "Im Streamer-Modus ausgeblendet",
   homeTitle: "Ankunft bei dir zu Hause",
@@ -225,6 +229,7 @@ const de: typeof en = {
 };
 
 const it: typeof en = {
+  forget: "Dimentica la mia posizione",
   streamer: "Modalità streamer",
   hidden: "Nascosto in modalità streamer",
   homeTitle: "Arrivo a casa tua",
@@ -281,6 +286,7 @@ const it: typeof en = {
 };
 
 const pt: typeof en = {
+  forget: "Esquecer a minha localização",
   streamer: "Modo streamer",
   hidden: "Oculto no modo streamer",
   homeTitle: "Chegada a sua casa",
@@ -337,6 +343,7 @@ const pt: typeof en = {
 };
 
 const el: typeof en = {
+  forget: "Διαγραφή της τοποθεσίας μου",
   streamer: "Λειτουργία streamer",
   hidden: "Κρυφό σε λειτουργία streamer",
   homeTitle: "Άφιξη στο σπίτι σας",
@@ -393,6 +400,7 @@ const el: typeof en = {
 };
 
 const ro: typeof en = {
+  forget: "Uită locația mea",
   streamer: "Mod streamer",
   hidden: "Ascuns în modul streamer",
   homeTitle: "Sosirea la tine acasă",
@@ -449,6 +457,7 @@ const ro: typeof en = {
 };
 
 const ru: typeof en = {
+  forget: "Забыть моё местоположение",
   streamer: "Режим стримера",
   hidden: "Скрыто в режиме стримера",
   homeTitle: "Прибытие к вашему дому",
