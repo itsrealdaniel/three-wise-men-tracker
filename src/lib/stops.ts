@@ -12,6 +12,8 @@ export const STOPS: readonly Stop[] = [
   ["Valencia, Spain", 39.47, -0.38],
   ["Madrid, Spain", 40.42, -3.7],
   ["Murcia, Spain", 37.99, -1.13],
+  ["Almería, Spain", 36.84, -2.46],
+  ["Aguadulce, Spain", 36.81, -2.57],
   ["Málaga, Spain", 36.72, -4.42],
   ["Seville, Spain", 37.39, -5.98],
   ["Cancún, Mexico", 21.16, -86.85],
