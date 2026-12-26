@@ -17,7 +17,6 @@ import { checkAdminPasscode } from "@/lib/admin.functions";
 
 const ORIGIN: [number, number] = [STOPS[0]?.[1] ?? 32.54, STOPS[0]?.[2] ?? 44.42];
 const SPEEDS = [1, 10, 60, 300];
-const TITLE = "Three Wise Men Tracker";
 
 // An orange present with a red ribbon and bow.
 const PRESENT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -86,18 +85,14 @@ function nearestStop(lat: number, lon: number): number {
   return best;
 }
 
-// "will arrive in 1 and ½ hours", counted up to the next half hour.
-function arrivalMessage(left: number): string {
-  if (left <= 0) return "Three Wise Men have arrived";
+// The arrival sentence, counted up to the next half hour (days when over a day away).
+function arrivalMessage(left: number, t: (typeof TEXT)[Lang]): string {
+  if (left <= 0) return t.haveArrived;
   const halfHour = 30 * 60 * 1000;
-  if (left <= halfHour) return "Three Wise Men will arrive soon";
-  const days = Math.floor(left / (48 * halfHour));
-  if (left > 48 * halfHour)
-    return `Three Wise Men will arrive in ${days} ${days === 1 ? "day" : "days"}`;
+  if (left <= halfHour) return t.arrivingSoon;
+  if (left > 48 * halfHour) return t.arrivingDays(Math.floor(left / (48 * halfHour)));
   const halves = Math.ceil(left / halfHour);
-  const hours = Math.floor(halves / 2);
-  const amount = halves % 2 ? `${hours} and ½ hours` : hours === 1 ? "1 hour" : `${hours} hours`;
-  return `Three Wise Men will arrive in ${amount}`;
+  return t.arrivingHours(Math.floor(halves / 2), halves % 2 === 1);
 }
 
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
@@ -136,7 +131,7 @@ const CSS = `
 .ww-units > div { min-width: 76px; padding: 0 8px; }
 .ww-units > div + div { border-left: 1px solid rgba(255,255,255,.3); }
 .ww-units strong { display: block; font-size: 42px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.ww-units span { display: block; font-size: 13px; text-transform: uppercase; }
+.ww-units span { display: block; font-size: 12px; text-transform: uppercase; }
 .ww-round { position: absolute; z-index: 1001; width: 58px; height: 58px; border: 0; border-radius: 50%; display: grid; place-items: center; }
 .ww-round svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.5; }
 .ww-menu { top: calc(env(safe-area-inset-top, 0px) + 20px); left: 4.8vw; background: #1a73e8; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #1356b0; }
@@ -161,7 +156,7 @@ const CSS = `
   .tracker #settings { z-index: 1003; }
   .ww-units > div { min-width: 46px; padding: 0 4px; }
   .ww-units strong { font-size: 28px; }
-  .ww-units span { font-size: 11px; }
+  .ww-units span { font-size: 9px; }
   #ww-panel { flex-direction: column; align-items: center; gap: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
   .ww-explore { margin: 0; }
   .ww-card { width: 100%; max-width: 360px; min-height: 0; }
@@ -185,6 +180,10 @@ const CSS = `
 .ww-arrival span { display: block; }
 @media (max-width: 720px) {
   #ww-drawer { bottom: 360px; max-height: calc(100% - 460px); }
+}
+/* Long translated titles wrap beside the menu button on phones. */
+@media (max-width: 720px) {
+  #ww-top h1 { white-space: normal; padding-left: 84px; padding-right: 20px; font-size: 20px; line-height: 1.15; }
 }
 `;
 
@@ -361,7 +360,7 @@ export function Tracker() {
     }
     const text = TEXT[lang];
     document.documentElement.lang = lang;
-    document.title = TITLE;
+    document.title = text.title;
     document.querySelector('meta[name="description"]')?.setAttribute("content", text.description);
     const tiles = tilesRef.current;
     if (tiles) {
@@ -424,13 +423,13 @@ export function Tracker() {
           ? text.complete
           : j.before
             ? placeName(j.nextStop, langRef.current)
-            : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn)),
+            : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn).replace("d ", `${text.dayUnit} `)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
         distance: Math.round(
           (DISTANCE_TO[j.index] ?? 0) +
             km([STOPS[j.index]?.[1] ?? j.position[0], STOPS[j.index]?.[2] ?? j.position[1]], j.position),
-        ).toLocaleString(text.locale),
+        ).toLocaleString(text.locale, { style: "unit", unit: "kilometer" }),
         left: Math.max(0, j.countdown),
         done: j.done,
         before: j.before,
@@ -497,7 +496,7 @@ export function Tracker() {
       <style>{CSS}</style>
 
       <header id="ww-top">
-        <h1 style={TITLE_FONT}>{TITLE}</h1>
+        <h1 style={TITLE_FONT}>{t.title}</h1>
         <span className="ww-hidden" data-testid="status">
           {hud.status}
         </span>
@@ -506,10 +505,10 @@ export function Tracker() {
           <div className="ww-timer">
             <div className="ww-units" data-testid="clock" role="timer" aria-label={hud.clock}>
               {[
-                ["Days", Math.floor(hud.left / (24 * HOUR))],
-                ["Hrs", Math.floor(hud.left / HOUR) % 24],
-                ["Min", Math.floor(hud.left / 60000) % 60],
-                ["Sec", Math.floor(hud.left / 1000) % 60],
+                [t.units[0], Math.floor(hud.left / (24 * HOUR))],
+                [t.units[1], Math.floor(hud.left / HOUR) % 24],
+                [t.units[2], Math.floor(hud.left / 60000) % 60],
+                [t.units[3], Math.floor(hud.left / 1000) % 60],
               ].map(([unit, value]) => (
                 <div key={unit}>
                   <strong style={TITLE_FONT}>{String(value).padStart(2, "0")}</strong>
@@ -533,17 +532,17 @@ export function Tracker() {
         </svg>
       </button>
 
-      <button type="button" className="ww-round ww-full" aria-label="Full screen" onClick={toggleFullscreen}>
+      <button type="button" className="ww-round ww-full" aria-label={t.fullscreen} onClick={toggleFullscreen}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
         </svg>
       </button>
 
       <div className="ww-zoom">
-        <button type="button" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
+        <button type="button" aria-label={t.zoomIn} onClick={() => mapRef.current?.zoomIn()}>
           +
         </button>
-        <button type="button" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>
+        <button type="button" aria-label={t.zoomOut} onClick={() => mapRef.current?.zoomOut()}>
           −
         </button>
       </div>
@@ -682,18 +681,18 @@ export function Tracker() {
           onClick={() => setExploreOpen((open) => !open)}
         >
           <span>{exploreOpen ? "⌃" : "⌄"}</span>
-          Explore
+          {t.explore}
         </button>
 
         <section className="ww-card" style={VALUE_FONT}>
           {arrived ? (
             <div className="ww-arrival">
-              <small style={LABEL_FONT}>Distance travelled</small>
-              <strong data-testid="distance">{hud.distance} km</strong>
+              <small style={LABEL_FONT}>{t.distance}</small>
+              <strong data-testid="distance">{hud.distance}</strong>
             </div>
           ) : (
             <div className="ww-arrival">
-              <small style={LABEL_FONT}>Arrival</small>
+              <small style={LABEL_FONT}>{t.arrivalLabel}</small>
               {streamer ? (
                 <span>{t.hidden}</span>
               ) : homeStop === null ? (
@@ -704,7 +703,7 @@ export function Tracker() {
                 hud.now > 0 && (
                   <>
                     <span data-testid="arrival-message">
-                      {arrivalMessage(homeArrival - hud.now)}
+                      {arrivalMessage(homeArrival - hud.now, t)}
                     </span>
                   </>
                 )
@@ -716,7 +715,7 @@ export function Tracker() {
             <strong data-testid="next">{hud.next}</strong>
           </div>
           <div>
-            <small style={LABEL_FONT}>Gifts delivered</small>
+            <small style={LABEL_FONT}>{t.gifts}</small>
             <strong data-testid="gifts">{hud.gifts}</strong>
           </div>
           <div className="ww-row">
@@ -740,7 +739,7 @@ export function Tracker() {
           <span data-testid="count" style={VALUE_FONT}>{hud.count}</span>
         </div>
         <div>
-          <small style={LABEL_FONT}>Gifts delivered</small>
+          <small style={LABEL_FONT}>{t.gifts}</small>
           <span style={COUNTDOWN_FONT}>{t.giftList}</span>
         </div>
         <div>
