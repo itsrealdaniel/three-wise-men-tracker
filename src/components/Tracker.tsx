@@ -84,6 +84,7 @@ export function Tracker() {
     } catch {
       // Storage can be blocked; fall back to the browser language.
     }
+    if (navigator.language === "en-GB") return "en-GB";
     const browser = navigator.language.slice(0, 2);
     return browser in TEXT ? (browser as Lang) : "en";
   });
