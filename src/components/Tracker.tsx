@@ -56,6 +56,24 @@ function nearestStop(lat: number, lon: number): number {
   return best;
 }
 
+// Pans so the Wise Men sit in the middle of the map area the boxes leave visible.
+function centerOn(map: LeafletMap, position: [number, number]) {
+  const area = map.getContainer().getBoundingClientRect();
+  const middle = area.left + area.width / 2;
+  // Only boxes lying across the middle of the screen can hide the Wise Men.
+  const box = (id: string) => {
+    const r = document.getElementById(id)?.getBoundingClientRect();
+    return r && r.left <= middle && r.right >= middle ? r : undefined;
+  };
+  const top = Math.max(area.top, box("top")?.bottom ?? area.top);
+  const bottom = Math.min(area.bottom, box("panel")?.top ?? area.bottom);
+  // With too little room between the boxes, fall back to the true center.
+  const offset = bottom - top > 80 ? (top + bottom) / 2 - (area.top + area.height / 2) : 0;
+  const zoom = map.getZoom();
+  const point = map.project(position, zoom).subtract([0, offset]);
+  map.panTo(map.unproject(point, zoom), { animate: false });
+}
+
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
 export function Tracker() {
   const [year] = useState(() => journeyYear(Date.now()));
@@ -163,6 +181,7 @@ export function Tracker() {
   useEffect(() => {
     let cancelled = false;
     let map: LeafletMap | null = null;
+    let resize: ResizeObserver | null = null;
     void import("leaflet").then(({ default: L }) => {
       if (cancelled || !mapEl.current) return;
       map = L.map(mapEl.current, { zoomControl: false }).setView(ORIGIN, 5);
@@ -192,9 +211,13 @@ export function Tracker() {
           clock.current.following = false;
         });
       mapRef.current = map;
+      // iOS changes the visible height as Safari's toolbars move; tell Leaflet.
+      resize = new ResizeObserver(() => map?.invalidateSize({ pan: false }));
+      resize.observe(mapEl.current);
     });
     return () => {
       cancelled = true;
+      resize?.disconnect();
       map?.remove();
       mapRef.current = null;
       kingsRef.current = null;
@@ -240,7 +263,7 @@ export function Tracker() {
         ...STOPS.slice(0, j.index + 1).map((s): [number, number] => [s[1], s[2]]),
         j.position,
       ]);
-      if (c.following && !c.zooming) mapRef.current?.panTo(j.position, { animate: false });
+      if (c.following && !c.zooming && mapRef.current) centerOn(mapRef.current, j.position);
 
       const text = TEXT[langRef.current];
       setHud({
