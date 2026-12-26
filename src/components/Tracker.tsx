@@ -162,7 +162,7 @@ const CSS = `
   .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 92px); }
   .tracker button.ww-full { top: calc(env(safe-area-inset-top, 0px) + 190px); }
 }
-.ww-arrival { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.3); font-size: 14px; }
+.ww-arrival { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.3); font-size: 14px; }
 .ww-arrival strong { margin-bottom: 4px; }
 .ww-arrival span { display: block; }
 @media (max-width: 720px) {
@@ -659,20 +659,6 @@ export function Tracker() {
         </button>
 
         <section className="ww-card" style={VALUE_FONT}>
-          <div>
-            <small style={LABEL_FONT}>{t.nextStop}</small>
-            <strong data-testid="next">{hud.next}</strong>
-          </div>
-          <div>
-            <small style={LABEL_FONT}>{t.gifts}</small>
-            <strong data-testid="gifts">{hud.gifts}</strong>
-          </div>
-          <div className="ww-row">
-            <div>
-              <small style={LABEL_FONT}>{t.lastSeen}</small>
-              <span data-testid="last">📍 {hud.last}</span>
-            </div>
-          </div>
           <div className="ww-arrival">
             <small style={LABEL_FONT}>Arrival</small>
             {streamer ? (
@@ -701,6 +687,20 @@ export function Tracker() {
                 </>
               )
             )}
+          </div>
+          <div>
+            <small style={LABEL_FONT}>{t.nextStop}</small>
+            <strong data-testid="next">{hud.next}</strong>
+          </div>
+          <div>
+            <small style={LABEL_FONT}>{t.gifts}</small>
+            <strong data-testid="gifts">{hud.gifts}</strong>
+          </div>
+          <div className="ww-row">
+            <div>
+              <small style={LABEL_FONT}>{t.lastSeen}</small>
+              <span data-testid="last">📍 {hud.last}</span>
+            </div>
           </div>
         </section>
 
