@@ -19,6 +19,12 @@ const ORIGIN: [number, number] = [STOPS[0]?.[1] ?? 32.54, STOPS[0]?.[2] ?? 44.42
 const SPEEDS = [1, 10, 60, 300];
 const TITLE = "Three Wise Men Tracker";
 
+// An orange present with a red ribbon and bow.
+const PRESENT = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+<path d="M3 11h18v11H3z" fill="#f57c20"/><path d="M2 7h20v5H2z" fill="#ff9d2e"/>
+<path d="M10 7h4v15h-4z" fill="#d62828"/>
+<path d="M12 7C9 1 4 2 6 5s4 2 6 2c2 0 4 1 6-2s-3-4-6 2z" fill="#d62828"/></svg>`;
+
 // Flat teal-and-cream road map with roads, transit and points of interest hidden.
 const MAP_STYLE = encodeURIComponent(
   "s.t:6|p.c:#ff8ee0dc,s.t:5|p.c:#ffede8dc,s.t:82|p.c:#ffede8dc,s.t:3|p.v:off,s.t:4|p.v:off,s.t:2|p.v:off",
@@ -128,7 +134,6 @@ const CSS = `
 #ww-drawer > div { margin-bottom: 12px; }
 #ww-drawer small { display: block; }
 .tracker #settings { position: absolute; z-index: 1003; top: calc(env(safe-area-inset-top, 0px) + 92px); left: 16px; right: auto; bottom: auto; width: min(320px, calc(100% - 32px)); max-height: calc(100% - 110px); overflow: auto; box-sizing: border-box; padding: 16px; border-radius: 12px; background: #fff; color: #222; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
-.ww-pin { width: 14px; height: 14px; border-radius: 50% 50% 50% 0; background: #e8452c; border: 2px solid #ffc83d; box-sizing: border-box; transform: rotate(-45deg); }
 @media (max-width: 720px) {
   .ww-full { top: 20px; right: 16px; width: 52px; height: 52px; }
   #ww-top h1 { margin-top: 62px; }
@@ -159,6 +164,7 @@ export function Tracker() {
   const mapRef = useRef<LeafletMap | null>(null);
   const kingsRef = useRef<Marker | null>(null);
   const trailRef = useRef<Polyline | null>(null);
+  const presentsRef = useRef<Marker[]>([]);
 
   const [lang, setLang] = useState<Lang>(() => {
     try {
@@ -257,10 +263,11 @@ export function Tracker() {
         maxZoom: 19,
         attribution: TEXT[langRef.current].mapData,
       }).addTo(map);
-      // A gift pin on every stop of the route.
-      const pin = L.divIcon({ className: "ww-pin", iconSize: [14, 18], iconAnchor: [7, 18] });
-      for (const s of STOPS.slice(1))
-        L.marker([s[1], s[2]], { icon: pin, interactive: false, keyboard: false }).addTo(map);
+      // One present per stop, kept off the map until the Wise Men have been there.
+      const icon = L.divIcon({ className: "ww-present", html: PRESENT, iconSize: [22, 22], iconAnchor: [11, 22] });
+      presentsRef.current = STOPS.slice(1).map((s) =>
+        L.marker([s[1], s[2]], { icon, interactive: false, keyboard: false }),
+      );
       trailRef.current = L.polyline([], { color: "#7b2fbe", weight: 3 }).addTo(map);
       kingsRef.current = L.marker(ORIGIN, {
         zIndexOffset: 1000,
@@ -293,6 +300,7 @@ export function Tracker() {
       mapRef.current = null;
       kingsRef.current = null;
       trailRef.current = null;
+      presentsRef.current = [];
       tilesRef.current = null;
     };
   }, []);
@@ -334,6 +342,16 @@ export function Tracker() {
         ...STOPS.slice(0, j.index + 1).map((s): [number, number] => [s[1], s[2]]),
         j.position,
       ]);
+      // Show presents for visited stops only; they go again if the clock is wound back.
+      const map = mapRef.current;
+      if (map)
+        presentsRef.current.forEach((present, i) => {
+          const delivered = i < j.reached;
+          if (delivered !== map.hasLayer(present)) {
+            if (delivered) present.addTo(map);
+            else present.remove();
+          }
+        });
       if (c.following && !c.zooming && mapRef.current && kingsRef.current)
         centerOn(mapRef.current, kingsRef.current);
 
