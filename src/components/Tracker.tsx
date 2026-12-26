@@ -170,13 +170,12 @@ function useCityGallery(city: string, open: boolean) {
   return found && found.city === city ? found.photos : null;
 }
 
-// The picture card switches to a city 3 minutes before the Wise Men get there, then stays
-// on it until it is nearly time for the next one. There is no card before the first city.
+// The picture card shows the starting city before tracking begins. It switches to each city
+// 3 minutes before the Wise Men get there, then stays until it is nearly time for the next one.
 const CARD_LEAD = 3 * 60 * 1000;
 function cardFor(j: ReturnType<typeof journeyAt>): string {
-  if (j.before) return "";
-  if (!j.done && j.nextStopIn <= CARD_LEAD) return STOPS[j.index + 1]?.[0] ?? "";
-  return j.index > 0 ? (STOPS[j.index]?.[0] ?? "") : "";
+  if (!j.before && !j.done && j.nextStopIn <= CARD_LEAD) return STOPS[j.index + 1]?.[0] ?? "";
+  return STOPS[j.index]?.[0] ?? "";
 }
 
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
