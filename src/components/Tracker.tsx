@@ -99,10 +99,18 @@ const CSS = `
 .tracker button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 #ww-top { position: absolute; z-index: 1000; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 20px) 90px 16px; text-align: center; pointer-events: none; background: linear-gradient(rgba(0,0,0,.18), transparent); }
 #ww-top h1 { margin: 0; color: #fff; opacity: .9; font-size: clamp(22px, 3.2vw, 42px); text-shadow: 0 2px 4px rgba(0,0,0,.25); }
+.ww-timer { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 16px); right: 16px; padding: 8px 10px 10px; border-radius: 20px; background: #0f8a43; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+.ww-timer small { display: block; font-size: 13px; font-family: 'Google Sans', sans-serif; }
+.ww-units { display: flex; }
+.ww-units > div { min-width: 76px; padding: 0 8px; }
+.ww-units > div + div { border-left: 1px solid rgba(255,255,255,.3); }
+.ww-units strong { display: block; font-size: 42px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ww-units span { display: block; font-size: 13px; text-transform: uppercase; }
+.ww-merry { display: block; font-size: 28px; }
 .ww-round { position: absolute; z-index: 1001; width: 58px; height: 58px; border: 0; border-radius: 50%; display: grid; place-items: center; }
 .ww-round svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.5; }
 .ww-menu { top: calc(env(safe-area-inset-top, 0px) + 20px); left: 4.8vw; background: #1a73e8; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #1356b0; }
-.ww-full { top: 20px; right: 28px; width: 70px; height: 70px; background: #7b2fbe; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #5b1f91; }
+.ww-full { top: 160px; right: 28px; width: 70px; height: 70px; background: #7b2fbe; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #5b1f91; }
 .ww-zoom { position: absolute; z-index: 1000; right: 20px; top: 45%; display: flex; flex-direction: column; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
 .ww-zoom button { width: 50px; height: 50px; border: 0; background: none; color: #666; font-size: 32px; line-height: 1; }
 #ww-panel { position: absolute; z-index: 1000; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); display: flex; justify-content: center; align-items: flex-end; gap: clamp(12px, 3vw, 56px); padding: 0 12px; pointer-events: none; }
@@ -118,9 +126,18 @@ const CSS = `
 #ww-drawer > div { margin-bottom: 12px; }
 #ww-drawer small { display: block; }
 .tracker #settings { position: absolute; z-index: 1003; top: calc(env(safe-area-inset-top, 0px) + 92px); left: 16px; right: auto; bottom: auto; width: min(320px, calc(100% - 32px)); max-height: calc(100% - 110px); overflow: auto; box-sizing: border-box; padding: 16px; border-radius: 12px; background: #fff; color: #222; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+@media (max-width: 1150px) {
+  .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 96px); }
+  .ww-full { top: 16px; }
+}
 @media (max-width: 720px) {
+  .ww-timer { top: calc(env(safe-area-inset-top, 0px) + 128px); }
   .ww-full { top: 20px; right: 16px; width: 52px; height: 52px; }
+  #ww-top { padding-left: 8px; padding-right: 8px; }
   #ww-top h1 { margin-top: 62px; }
+  .tracker #settings { z-index: 1003; }
+  .ww-units > div { min-width: 64px; padding: 0 6px; }
+  .ww-units strong { font-size: 32px; }
   #ww-panel { flex-direction: column; align-items: center; gap: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
   .ww-explore { margin: 0; }
   .ww-card { width: 100%; max-width: 360px; min-height: 0; }
@@ -230,6 +247,8 @@ export function Tracker() {
     next: "",
     count: "",
     gifts: "0",
+    left: 0,
+    done: false,
   });
 
   // Every clock change goes through here so the Wise Men glide to the new spot.
@@ -373,6 +392,8 @@ export function Tracker() {
             : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
+        left: Math.max(0, j.countdown),
+        done: j.done,
       });
       raf = requestAnimationFrame(tick);
     };
@@ -433,6 +454,28 @@ export function Tracker() {
 
       <header id="ww-top">
         <h1 style={TITLE_FONT}>{TITLE}</h1>
+        <div className="ww-timer">
+          <small data-testid="status">{hud.status}</small>
+          {hud.done ? (
+            <span className="ww-merry" data-testid="clock">
+              {hud.clock}
+            </span>
+          ) : (
+            <div className="ww-units" data-testid="clock" role="timer" aria-label={hud.clock}>
+              {[
+                ["Days", Math.floor(hud.left / (24 * HOUR))],
+                ["Hrs", Math.floor(hud.left / HOUR) % 24],
+                ["Min", Math.floor(hud.left / 60000) % 60],
+                ["Sec", Math.floor(hud.left / 1000) % 60],
+              ].map(([unit, value]) => (
+                <div key={unit}>
+                  <strong style={TITLE_FONT}>{String(value).padStart(2, "0")}</strong>
+                  <span style={LABEL_FONT}>{unit}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </header>
 
       <button
@@ -612,12 +655,6 @@ export function Tracker() {
             <div>
               <small style={LABEL_FONT}>{t.lastSeen}</small>
               <span data-testid="last">📍 {hud.last}</span>
-            </div>
-            <div className="ww-count">
-              <small style={LABEL_FONT} data-testid="status">
-                {hud.status}
-              </small>
-              <span data-testid="clock">{hud.clock}</span>
             </div>
           </div>
         </section>
