@@ -338,6 +338,8 @@ export function Tracker() {
 
       {settingsOpen && (
         <div id="settings" className="box">
+          {/* Form controls don't inherit fonts by default, so target every element. */}
+          <style>{"#settings, #settings * { font-family: 'Inter', sans-serif; }"}</style>
           <label>
             <small>{t.language}</small>
             <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
