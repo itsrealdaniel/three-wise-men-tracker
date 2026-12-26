@@ -513,10 +513,19 @@ const ru: typeof en = {
   credit: "Значки трёх волхвов: Iconfromus - Flaticon",
 };
 
-export const TEXT = { en, es, fr, de, it, pt, el, ro, ru };
+const enGB: typeof en = {
+  ...en,
+  locale: "en-GB",
+  mapLang: "en-GB",
+  jan6: "6 January",
+  jan7: "7 January",
+};
+
+export const TEXT = { en, "en-GB": enGB, es, fr, de, it, pt, el, ro, ru };
 export type Lang = keyof typeof TEXT;
 export const LANG_NAMES: Record<Lang, string> = {
-  en: "English",
+  en: "English (US)",
+  "en-GB": "English (UK)",
   es: "Español",
   fr: "Français",
   de: "Deutsch",
@@ -630,7 +639,7 @@ const CITIES: Partial<Record<Lang, Record<string, string>>> = {
 
 /** A stop name from stops.ts ("City, Country") in the chosen language. */
 export function placeName(name: string, lang: Lang): string {
-  if (lang === "en") return name;
+  if (lang === "en" || lang === "en-GB") return name;
   const [city = "", country] = name.split(", ");
   const translated = CITIES[lang]?.[city] ?? city;
   if (!country) return translated;
