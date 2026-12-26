@@ -116,7 +116,7 @@ export function Tracker() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [day, setDay] = useState(6);
-  const [time, setTime] = useState("19:00:00");
+  const [time, setTime] = useState("00:00:00");
   const [speed, setSpeed] = useState(1);
   const [isAdmin, setIsAdmin] = useState(false);
   const [passcode, setPasscode] = useState("");
@@ -407,11 +407,11 @@ export function Tracker() {
             <button
               type="button"
               onClick={() => {
-                // Today's time of day in Spain, placed on January 6 (noon onward) or January 7 (morning).
+                // Today's time of day in Spain, placed on January 5 (noon onward) or January 6 (morning).
                 const c = new Date(Date.now() + HOUR);
                 const h = c.getUTCHours();
                 setClock(
-                  spain(year, h >= 12 ? 6 : 7, h, c.getUTCMinutes(), c.getUTCSeconds()),
+                  spain(year, h >= 12 ? 5 : 6, h, c.getUTCMinutes(), c.getUTCSeconds()),
                   1,
                 );
                 follow();
@@ -421,8 +421,8 @@ export function Tracker() {
             </button>
             <small>{t.chooseTime}</small>
             <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label={t.date}>
+              <option value={5}>{t.jan5}</option>
               <option value={6}>{t.jan6}</option>
-              <option value={7}>{t.jan7}</option>
             </select>
             <input
               type="time"
@@ -434,7 +434,7 @@ export function Tracker() {
             <button
               type="button"
               onClick={() => {
-                const [h = 19, m = 0, sec = 0] = (time || "19:00").split(":").map(Number);
+                const [h = 0, m = 0, sec = 0] = (time || "00:00").split(":").map(Number);
                 setClock(spain(year, day, h, m, sec), clock.current.speed);
                 follow();
               }}
