@@ -17,6 +17,30 @@ import { checkAdminPasscode } from "@/lib/admin.functions";
 
 const ORIGIN: [number, number] = [STOPS[0]?.[1] ?? 32.54, STOPS[0]?.[2] ?? 44.42];
 const SPEEDS = [1, 10, 60, 300];
+const TITLE = "Three Wise Men Tracker";
+
+// Flat teal-and-cream road map with roads, transit and points of interest hidden.
+const MAP_STYLE = encodeURIComponent(
+  "s.t:6|p.c:#ff8ee0dc,s.t:5|p.c:#ffede8dc,s.t:82|p.c:#ffede8dc,s.t:3|p.v:off,s.t:4|p.v:off,s.t:2|p.v:off",
+);
+const tileUrl = (mapLang: string) =>
+  `https://mt{s}.google.com/vt/lyrs=m&hl=${mapLang}&x={x}&y={y}&z={z}&apistyle=${MAP_STYLE}`;
+
+// Great-circle distance in km between two [lat, lon] points.
+function km([aLat, aLon]: [number, number], [bLat, bLon]: [number, number]): number {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
+    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLon - aLon) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// Distance from the start to each stop, added up once.
+const DISTANCE_TO = STOPS.reduce<number[]>((total, s, i) => {
+  const prev = STOPS[i - 1];
+  total.push(prev ? (total[i - 1] ?? 0) + km([prev[1], prev[2]], [s[1], s[2]]) : 0);
+  return total;
+}, []);
 
 const LABEL_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 700 };
 const VALUE_FONT = { fontFamily: "'Google Sans', sans-serif", fontWeight: 400 };
@@ -67,8 +91,8 @@ function centerOn(map: LeafletMap, marker: Marker) {
     const r = document.getElementById(id)?.getBoundingClientRect();
     return r && r.left <= middle && r.right >= middle ? r : undefined;
   };
-  const top = Math.max(area.top, box("top")?.bottom ?? area.top);
-  const bottom = Math.min(area.bottom, box("panel")?.top ?? area.bottom);
+  const top = Math.max(area.top, box("ww-top")?.bottom ?? area.top);
+  const bottom = Math.min(area.bottom, box("ww-panel")?.top ?? area.bottom);
   // With no room for the picture between the boxes, fall back to the true center.
   const targetY = bottom - top >= icon.height ? (top + bottom) / 2 : area.top + area.height / 2;
   // Measure the picture as drawn, so page styles that shift it are corrected too.
@@ -76,6 +100,44 @@ function centerOn(map: LeafletMap, marker: Marker) {
   const dy = Math.round(icon.top + icon.height / 2 - targetY);
   if (dx || dy) map.panBy([dx, dy], { animate: false });
 }
+
+// Styles for the tracker layout. Purple card, blue menu button, green follow button in Explore.
+const CSS = `
+.tracker { position: fixed; inset: 0; overflow: hidden; background: #8ee0dc; }
+.tracker #map { position: absolute; inset: 0; background: #8ee0dc; }
+.tracker button { cursor: pointer; font-family: 'Google Sans', sans-serif; }
+.tracker button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+#ww-top { position: absolute; z-index: 1000; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top, 0px) + 20px) 90px 16px; text-align: center; pointer-events: none; background: linear-gradient(rgba(0,0,0,.18), transparent); }
+#ww-top h1 { margin: 0; color: #fff; opacity: .9; font-size: clamp(22px, 3.2vw, 42px); text-shadow: 0 2px 4px rgba(0,0,0,.25); }
+.ww-round { position: absolute; z-index: 1001; width: 58px; height: 58px; border: 0; border-radius: 50%; display: grid; place-items: center; }
+.ww-round svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.5; }
+.ww-menu { top: calc(env(safe-area-inset-top, 0px) + 20px); left: 4.8vw; background: #1a73e8; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #1356b0; }
+.ww-full { top: 20px; right: 28px; width: 70px; height: 70px; background: #7b2fbe; box-shadow: 5px 5px 0 rgba(0,0,0,.2), inset 0 -4px 0 #5b1f91; }
+.ww-zoom { position: absolute; z-index: 1000; right: 20px; top: 45%; display: flex; flex-direction: column; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+.ww-zoom button { width: 50px; height: 50px; border: 0; background: none; color: #666; font-size: 32px; line-height: 1; }
+#ww-panel { position: absolute; z-index: 1000; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); display: flex; justify-content: center; align-items: flex-end; gap: clamp(12px, 3vw, 56px); padding: 0 12px; pointer-events: none; }
+#ww-panel > * { pointer-events: auto; }
+.ww-explore { display: flex; align-items: center; gap: 16px; margin-bottom: 60px; border: 0; background: none; color: #fff; font-size: 20px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.ww-explore span { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #1a73e8; font-size: 28px; text-shadow: none; box-shadow: 3px 3px 0 rgba(0,0,0,.15); }
+.ww-card { width: 300px; min-height: 200px; box-sizing: border-box; padding: 12px 15px; border-radius: 12px 12px 0 0; background: #7b2fbe; color: #fff; box-shadow: 4px 0 0 rgba(0,0,0,.15); flex: none; }
+.ww-card small { display: block; font-size: 12px; text-transform: uppercase; }
+.ww-card strong { display: block; margin-bottom: 8px; font-size: 18px; color: #fff3a3; font-variant-numeric: tabular-nums; }
+.ww-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.3); font-size: 14px; }
+.ww-count { text-align: right; font-variant-numeric: tabular-nums; }
+#ww-drawer { position: absolute; z-index: 1002; left: 16px; bottom: 250px; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 370px); overflow: auto; box-sizing: border-box; padding: 16px; border-radius: 12px; background: #fff; color: #222; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+#ww-drawer > div { margin-bottom: 12px; }
+#ww-drawer small { display: block; }
+.tracker #settings { position: absolute; z-index: 1003; top: calc(env(safe-area-inset-top, 0px) + 92px); left: 16px; right: auto; bottom: auto; width: min(320px, calc(100% - 32px)); max-height: calc(100% - 110px); overflow: auto; box-sizing: border-box; padding: 16px; border-radius: 12px; background: #fff; color: #222; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
+.ww-pin { width: 14px; height: 14px; border-radius: 50% 50% 50% 0; background: #e8452c; border: 2px solid #ffc83d; box-sizing: border-box; transform: rotate(-45deg); }
+@media (max-width: 720px) {
+  .ww-full { top: 20px; right: 16px; width: 52px; height: 52px; }
+  #ww-top h1 { margin-top: 62px; }
+  #ww-panel { flex-direction: column; align-items: center; gap: 6px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  .ww-explore { margin: 0; }
+  .ww-card { width: 100%; max-width: 360px; min-height: 0; }
+  #ww-drawer { bottom: 290px; max-height: calc(100% - 420px); }
+}
+`;
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
 export function Tracker() {
@@ -115,6 +177,7 @@ export function Tracker() {
   const tilesRef = useRef<TileLayer | null>(null);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [day, setDay] = useState(6);
   const [time, setTime] = useState("00:00:00");
   const [speed, setSpeed] = useState(1);
@@ -167,6 +230,7 @@ export function Tracker() {
     next: "",
     count: "",
     gifts: "0",
+    distance: "0",
   });
 
   // Every clock change goes through here so the Wise Men glide to the new spot.
@@ -188,12 +252,16 @@ export function Tracker() {
     void import("leaflet").then(({ default: L }) => {
       if (cancelled || !mapEl.current) return;
       map = L.map(mapEl.current, { zoomControl: false }).setView(ORIGIN, 5);
-      tilesRef.current = L.tileLayer(`https://mt{s}.google.com/vt/lyrs=y&hl=${TEXT[langRef.current].mapLang}&x={x}&y={y}&z={z}`, {
+      tilesRef.current = L.tileLayer(tileUrl(TEXT[langRef.current].mapLang), {
         subdomains: "0123",
         maxZoom: 19,
         attribution: TEXT[langRef.current].mapData,
       }).addTo(map);
-      trailRef.current = L.polyline([], { color: "#ffd34d", weight: 3 }).addTo(map);
+      // A gift pin on every stop of the route.
+      const pin = L.divIcon({ className: "ww-pin", iconSize: [14, 18], iconAnchor: [7, 18] });
+      for (const s of STOPS.slice(1))
+        L.marker([s[1], s[2]], { icon: pin, interactive: false, keyboard: false }).addTo(map);
+      trailRef.current = L.polyline([], { color: "#7b2fbe", weight: 3 }).addTo(map);
       kingsRef.current = L.marker(ORIGIN, {
         zIndexOffset: 1000,
         icon: L.icon({
@@ -238,14 +306,14 @@ export function Tracker() {
     }
     const text = TEXT[lang];
     document.documentElement.lang = lang;
-    document.title = text.title;
+    document.title = TITLE;
     document.querySelector('meta[name="description"]')?.setAttribute("content", text.description);
     const tiles = tilesRef.current;
     if (tiles) {
       mapRef.current?.attributionControl.removeAttribution(tiles.options.attribution ?? "");
       mapRef.current?.attributionControl.addAttribution(text.mapData);
       tiles.options.attribution = text.mapData;
-      tiles.setUrl(`https://mt{s}.google.com/vt/lyrs=y&hl=${text.mapLang}&x={x}&y={y}&z={z}`);
+      tiles.setUrl(tileUrl(text.mapLang));
     }
   }, [lang]);
 
@@ -294,6 +362,10 @@ export function Tracker() {
             : text.nextIn(placeName(j.nextStop, langRef.current), formatDuration(j.nextStopIn)),
         count: text.countOf(j.reached, LEGS),
         gifts: j.gifts.toLocaleString(text.locale),
+        distance: Math.round(
+          (DISTANCE_TO[j.index] ?? 0) +
+            km([STOPS[j.index]?.[1] ?? j.position[0], STOPS[j.index]?.[2] ?? j.position[1]], j.position),
+        ).toLocaleString(text.locale),
       });
       raf = requestAnimationFrame(tick);
     };
@@ -340,27 +412,46 @@ export function Tracker() {
       { timeout: 10000 },
     );
   };
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.();
+  };
   const homeArrival = homeStop === null ? 0 : start + (homeStop * DURATION) / LEGS;
 
   return (
     <div className="tracker">
       <div id="map" ref={mapEl} />
 
-      <div id="top" className="box">
-        <h1 style={TITLE_FONT}>⭐ {t.title} ⭐</h1>
-        <div data-testid="status" style={COUNTDOWN_FONT}>{hud.status}</div>
-        <div
-          id="clock"
-          data-testid="clock"
-          style={{ ...COUNTDOWN_FONT, fontVariantNumeric: "tabular-nums" }}
-        >
-          {hud.clock}
-        </div>
-        <button type="button" style={COUNTDOWN_FONT} onClick={follow}>
-          {t.follow}
-        </button>{" "}
-        <button type="button" style={COUNTDOWN_FONT} onClick={() => setSettingsOpen((open) => !open)}>
-          ⚙️ {t.settings}
+      <style>{CSS}</style>
+
+      <header id="ww-top">
+        <h1 style={TITLE_FONT}>{TITLE}</h1>
+      </header>
+
+      <button
+        type="button"
+        className="ww-round ww-menu"
+        aria-label={t.settings}
+        aria-expanded={settingsOpen}
+        onClick={() => setSettingsOpen((open) => !open)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+
+      <button type="button" className="ww-round ww-full" aria-label="Full screen" onClick={toggleFullscreen}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+        </svg>
+      </button>
+
+      <div className="ww-zoom">
+        <button type="button" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
+          +
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>
+          −
         </button>
       </div>
 
@@ -490,10 +581,47 @@ export function Tracker() {
         </div>
       )}
 
-      <div id="panel" className="box">
+      <div id="ww-panel">
+        <button
+          type="button"
+          className="ww-explore"
+          aria-expanded={exploreOpen}
+          onClick={() => setExploreOpen((open) => !open)}
+        >
+          <span>{exploreOpen ? "⌃" : "⌄"}</span>
+          Explore
+        </button>
+
+        <section className="ww-card" style={VALUE_FONT}>
+          <div>
+            <small style={LABEL_FONT}>Distance travelled</small>
+            <strong data-testid="distance">{hud.distance} km</strong>
+          </div>
+          <div>
+            <small style={LABEL_FONT}>{t.gifts}</small>
+            <strong data-testid="gifts">{hud.gifts}</strong>
+          </div>
+          <div className="ww-row">
+            <div>
+              <small style={LABEL_FONT}>{t.lastSeen}</small>
+              <span data-testid="last">📍 {hud.last}</span>
+            </div>
+            <div className="ww-count">
+              <small style={LABEL_FONT} data-testid="status">
+                {hud.status}
+              </small>
+              <span data-testid="clock">{hud.clock}</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <div id="ww-drawer" hidden={!exploreOpen}>
         <div>
-          <small style={LABEL_FONT}>{t.lastSeen}</small>
-          <span data-testid="last" style={VALUE_FONT}>{hud.last}</span>
+          <button type="button" onClick={follow}>
+            {t.follow}
+          </button>
         </div>
         <div>
           <small style={LABEL_FONT}>{t.nextStop}</small>
@@ -505,8 +633,6 @@ export function Tracker() {
         </div>
         <div>
           <small style={LABEL_FONT}>{t.gifts}</small>
-          <span data-testid="gifts" style={VALUE_FONT}>{hud.gifts}</span>
-          <br />
           <span style={COUNTDOWN_FONT}>{t.giftList}</span>
         </div>
         <div>
