@@ -363,12 +363,8 @@ const CSS = `
 .tracker:not(.ww-before) { overflow-x: hidden; overflow-y: auto; }
 .ww-banner { position: absolute; inset: 0; z-index: 900; background: #1173c9; }
 .ww-banner svg { width: 100%; height: 100%; display: block; }
-.ww-banner p { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 105px); left: 50%; transform: translateX(-50%); width: min(660px, 90%); margin: 0; text-align: center; color: #fff; font-size: clamp(16px, 2vw, 24px); text-shadow: 0 2px 6px rgba(0,0,0,.45); }
-@media (max-width: 1150px) {
-  .ww-banner p { top: calc(env(safe-area-inset-top, 0px) + 195px); width: min(520px, 62%); }
-}
 .ww-banner.ww-below { top: 100%; bottom: auto; height: 100%; z-index: 1; }
-.ww-banner.ww-below p { top: 32px; }
+.tracker.ww-before button.ww-full { display: none; }
 `;
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
@@ -701,7 +697,6 @@ export function Tracker() {
       {/* Covers the screen before tracking; afterwards it sits below the map. */}
       <div className={showBanner ? "ww-banner" : "ww-banner ww-below"} ref={bannerRef}>
         <BabylonScene />
-        <p style={LABEL_FONT}>{t.bannerText}</p>
       </div>
 
       <style>{CSS}</style>
