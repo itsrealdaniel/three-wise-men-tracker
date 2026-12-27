@@ -178,6 +178,74 @@ function cardFor(j: ReturnType<typeof journeyAt>): string {
   return STOPS[j.index]?.[0] ?? "";
 }
 
+// Original scene of Babylon, shown in place of the map until tracking begins.
+const PALMS = [[70, 700, 1.2], [430, 660, 0.9], [560, 735, 0.7], [1070, 650, 1], [1420, 690, 1.2], [1550, 640, 0.9]] as const;
+const RIDERS = [[590, "#7b2fbe", "#e8b98f", "#fff"], [745, "#0f8a43", "#8a5a3b", "#222"], [900, "#c8322b", "#d9a066", "#7a4a21"]] as const;
+
+function BabylonScene() {
+  return (
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="ww-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1173c9" />
+          <stop offset=".45" stopColor="#3fc3e8" />
+          <stop offset=".75" stopColor="#ffe9bd" />
+        </linearGradient>
+      </defs>
+      <rect width="1600" height="900" fill="url(#ww-sky)" />
+      <path d="M1130 230l10 45 45 10-45 10-10 70-10-70-45-10 45-10z" fill="#fff6b0" />
+      <path d="M0 600Q250 500 520 580T1050 560T1600 540V900H0z" fill="#f2c879" />
+      {/* Ziggurat */}
+      <path d="M90 620h430v-60h-45v-60h-60v-60h-60v-55h-100v55h-60v60h-60v60H90z" fill="#c98b4b" />
+      <path d="M280 620l15-235h20l15 235z" fill="#a86c35" />
+      {/* Houses */}
+      <g fill="#e6ad6b">
+        <path d="M1180 620V500h110v120zM1300 620V450h90v170zM1400 620V520h140v100z" />
+      </g>
+      <g fill="#7a4a21">
+        <path d="M1210 620v-50a18 18 0 0 1 36 0v50zM1330 490h28v34h-28zM1440 550h24v30h-24zM1490 550h24v30h-24z" />
+      </g>
+      {/* City wall and the blue Ishtar Gate */}
+      <path d="M520 620V510h20v-20h24v20h24v-20h24v20h24v-20h24v20h320v-20h24v20h24v-20h24v20h24v-20h20v130z" fill="#d99a57" />
+      <g fill="#1c58b8">
+        <path d="M660 620V360h20v-22h22v22h22v-22h22v22h14v260zM840 620V360h14v-22h22v22h22v-22h22v22h20v260zM750 620V420h100v200z" />
+        <path d="M750 420v-18h20v18h20v-18h20v18h20v-18h20v18z" />
+      </g>
+      <path d="M770 620V510a30 30 0 0 1 60 0v110z" fill="#06182f" />
+      <g fill="#ffcf3f">
+        <path d="M660 390h100v10H660zM840 390h100v10H840zM660 590h100v10H660zM840 590h100v10H840z" />
+        {[690, 725, 870, 905].map((x) =>
+          [440, 500, 550].map((y) => <path key={`${x}-${y}`} d={`M${x} ${y}h18l6-10h6v14h-6v10h-4v-8h-14v8h-4z`} />),
+        )}
+      </g>
+      {/* Ground and the Euphrates */}
+      <path d="M0 620Q400 600 800 625T1600 610V900H0z" fill="#f7d999" />
+      <path d="M0 770Q200 730 420 770T840 775T1260 760T1600 775V850Q1300 820 1000 850T420 845T0 850z" fill="#2ba7d8" />
+      <path d="M80 800q30-12 60 0M560 810q30-12 60 0M1180 800q30-12 60 0" stroke="#fff" strokeWidth="5" fill="none" />
+      {PALMS.map(([x, y, size]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${size})`}>
+          <path d="M-8 0Q4-80-2-160h14Q20-80 10 0z" fill="#8a5a2b" />
+          <path d="M4-160q-50-40-90 5 50-15 90-5zM4-160q50-40 90 5-50-15-90-5zM4-160q-20-55-70-50 45 10 70 50zM4-160q20-55 70-50-45 10-70 50z" fill="#1f9a55" />
+          <circle cx="4" cy="-150" r="9" fill="#a8531f" />
+        </g>
+      ))}
+      {RIDERS.map(([x, robe, skin, beard], i) => (
+        <g key={x} transform={`translate(${x} ${i === 1 ? 708 : 694})`}>
+          <path d="M20-45L14 0M42-45l6 45M82-45L76 0M98-45l8 45" stroke="#a9743f" strokeWidth="9" />
+          <path d="M8-52Q10-92 38-84Q56-118 76-84Q104-90 106-60Q108-40 90-40H26Q10-40 8-52zM98-58Q128-56 122-108l14-4q22 0 20 16l-20 4q4 62-36 66z" fill="#c08a50" />
+          <path d="M36-86q20-24 42 0v30H36z" fill="#ffcf3f" />
+          <path d="M42-88q0-50 15-50t17 50z" fill={robe} />
+          <circle cx="58" cy="-146" r="13" fill={skin} />
+          <path d="M48-144q10 30 22 0z" fill={beard} />
+          <path d="M45-156l2-18 7 9 5-13 5 13 7-9 2 18z" fill="#ffcf3f" />
+          <path d="M74-116h20v18H74z" fill="#f57c20" />
+          <path d="M82-116h5v18h-5zM74-110h20v5H74z" fill="#d62828" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 // Pans until the Wise Men's picture is midway between the top box and the bottom panel.
 function centerOn(map: LeafletMap, marker: Marker) {
   const icon = marker.getElement()?.getBoundingClientRect();
@@ -289,6 +357,18 @@ const CSS = `
   .ww-gallery { display: none; }
   #ww-panel.ww-raised { bottom: 18px; }
 }
+/* Babylon banner: covers the map until tracking begins. */
+.ww-before #map { visibility: hidden; }
+.ww-before .ww-zoom, .ww-before #ww-panel { display: none; }
+.tracker:not(.ww-before) { overflow-x: hidden; overflow-y: auto; }
+.ww-banner { position: absolute; inset: 0; z-index: 900; background: #1173c9; }
+.ww-banner svg { width: 100%; height: 100%; display: block; }
+.ww-banner p { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 105px); left: 50%; transform: translateX(-50%); width: min(660px, 90%); margin: 0; text-align: center; color: #fff; font-size: clamp(16px, 2vw, 24px); text-shadow: 0 2px 6px rgba(0,0,0,.45); }
+@media (max-width: 1150px) {
+  .ww-banner p { top: calc(env(safe-area-inset-top, 0px) + 195px); width: min(520px, 62%); }
+}
+.ww-banner.ww-below { top: 100%; bottom: auto; height: 100%; z-index: 1; }
+.ww-banner.ww-below p { top: 32px; }
 `;
 
 // Rendered in the browser only (see the route): it depends on the visitor's clock.
@@ -335,6 +415,9 @@ export function Tracker() {
   const [time, setTime] = useState("00:00:00");
   const [speed, setSpeed] = useState(1);
   const [isAdmin, setIsAdmin] = useState(false);
+  // Lets an unlocked admin look at the map before tracking begins.
+  const [earlyMap, setEarlyMap] = useState(false);
+  const bannerRef = useRef<HTMLDivElement | null>(null);
   const [passcode, setPasscode] = useState("");
   const [passError, setPassError] = useState<"" | "wrong" | "failed">("");
   const [checking, setChecking] = useState(false);
@@ -408,7 +491,12 @@ export function Tracker() {
     let resize: ResizeObserver | null = null;
     void import("leaflet").then(({ default: L }) => {
       if (cancelled || !mapEl.current) return;
-      map = L.map(mapEl.current, { zoomControl: false }).setView(ORIGIN, 5);
+      // Scrolling and swiping move the page, not the map. A mouse can still drag the map.
+      map = L.map(mapEl.current, {
+        zoomControl: false,
+        scrollWheelZoom: false,
+        dragging: !window.matchMedia("(pointer: coarse)").matches,
+      }).setView(ORIGIN, 5);
       tilesRef.current = L.tileLayer(tileUrl(TEXT[langRef.current].mapLang), {
         subdomains: "0123",
         maxZoom: 19,
@@ -600,9 +688,21 @@ export function Tracker() {
   const arrived =
     hud.done || (!streamer && homeStop !== null && hud.now > 0 && hud.now >= homeArrival);
 
+  // The map stays hidden until the journey starts (also while the clock is still loading).
+  const showBanner = (hud.now === 0 || hud.before) && !(isAdmin && earlyMap);
+
+  useEffect(() => {
+    if (showBanner) bannerRef.current?.parentElement?.scrollTo({ top: 0 });
+  }, [showBanner]);
+
   return (
-    <div className="tracker">
+    <div className={showBanner ? "tracker ww-before" : "tracker"}>
       <div id="map" ref={mapEl} />
+      {/* Covers the screen before tracking; afterwards it sits below the map. */}
+      <div className={showBanner ? "ww-banner" : "ww-banner ww-below"} ref={bannerRef}>
+        <BabylonScene />
+        <p style={LABEL_FONT}>{t.bannerText}</p>
+      </div>
 
       <style>{CSS}</style>
 
@@ -687,6 +787,9 @@ export function Tracker() {
           )}
           {isAdmin ? (
             <>
+            <button type="button" aria-pressed={earlyMap} onClick={() => setEarlyMap((shown) => !shown)}>
+              {earlyMap ? t.hideMap : t.viewMap}
+            </button>
             <small>{t.timeChanger}</small>
             <div data-testid="sim-clock">{hud.simClock}</div>
             <button
@@ -860,7 +963,7 @@ export function Tracker() {
 
       </div>
 
-      {galleryOpen && cardCity && (
+      {galleryOpen && cardCity && !showBanner && (
         <div className="ww-gallery">
           <button type="button" className="ww-close" aria-label={t.done} onClick={() => setGalleryOpen(false)}>
             ×
@@ -877,7 +980,7 @@ export function Tracker() {
         </div>
       )}
 
-      <div id="ww-drawer" hidden={!exploreOpen}>
+      <div id="ww-drawer" hidden={!exploreOpen || showBanner}>
         <div>
           <button type="button" onClick={follow}>
             {t.follow}
